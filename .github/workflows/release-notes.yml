@@ -1,0 +1,17 @@
+name: Release notes
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - release-history/v53.md
+permissions:
+  contents: write
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update historical release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit v53 --notes-file release-history/v53.md
