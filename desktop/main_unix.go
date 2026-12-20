@@ -24,7 +24,10 @@ func main() {
     os.Exit(2)
   }
   command, args := browserCommand()
-  if err := exec.Command(command, args...).Run(); err != nil {
+  cmd := exec.Command(command, args...)
+  cmd.Stdout = os.Stdout
+  cmd.Stderr = os.Stderr
+  if err := cmd.Run(); err != nil {
     fmt.Fprintf(os.Stderr, "Could not open ZK DRIVE: %v. Open %s in a supported browser.\n", err, gameURL)
     os.Exit(1)
   }
