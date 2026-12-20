@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+<title>Meridian coastal road title illustration</title>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#143541"/><stop offset=".67" stop-color="#819d95"/><stop offset="1" stop-color="#e4bd86"/></linearGradient>
+ <linearGradient id="land" x2="0" y2="1"><stop stop-color="#364d3f"/><stop offset="1" stop-color="#111f22"/></linearGradient>
+ <linearGradient id="road" x2="0" y2="1"><stop stop-color="#677279"/><stop offset="1" stop-color="#13222a"/></linearGradient>
+ <linearGradient id="bay" x2="0" y2="1"><stop stop-color="#a0aaa0"/><stop offset=".58" stop-color="#354f55"/><stop offset="1" stop-color="#152b34"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#f4cf96" stop-opacity=".66"/><stop offset="1" stop-color="#f4cf96" stop-opacity="0"/></radialGradient>
+ <pattern id="texture" width="7" height="8" patternUnits="userSpaceOnUse"><path d="M1 2h2m2 4h1m-5 1h1" stroke="#acb9b4" stroke-opacity=".16" stroke-width=".8"/></pattern>
+ <g id="palm"><path d="M0 0q-1-46 13-91" fill="none" stroke="#2b3430" stroke-width="5" stroke-linecap="round"/><path d="M13-91q-25-22-44-9 22-4 44 9m0 0q-28-6-39 12 17-11 39-12m0 0q-13-26-36-25 21 6 36 25m0 0q15-25 35-18-19 2-35 18m0 0q27-13 44 7-23-10-44-7m0 0q21 7 29 26-12-11-29-26m0 0q3-14 15-28-2 17-15 28" fill="#202f2a" stroke="#202f2a" stroke-width="3" stroke-linecap="round"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v900H0z"/>
+<ellipse cx="1240" cy="298" rx="370" ry="232" fill="url(#halo)"/>
+<circle cx="1242" cy="300" r="33" fill="#ffe5aa" opacity=".86"/>
+<path d="M0 438 188 371 303 416 442 378 595 430 759 383 868 443 1009 387 1200 438 1375 395 1600 442V560H0Z" fill="#7e8780"/>
+<path d="M0 460 207 396 333 448 452 408 585 466 733 422 859 473 1038 434 1172 474 1288 445 1600 487V574H0Z" fill="#526b62"/>
+<path d="M750 496q226-74 444-14t406-7v425H720Z" fill="url(#bay)"/>
+<path d="M1060 541q172-30 295 15t245-22m-275 49 199 13m-326 57 299 13m-217 61 279 16" fill="none" stroke="#bbccbf" stroke-opacity=".26" stroke-width="4"/>
+<path d="M0 488q129-65 275-37t276 13q121-36 264 12 66 23 168 28 65 4 76 27 22 31-88 50-55 10 54 38 141 48 234 281H0Z" fill="url(#land)"/>
+<path d="M871 501q117 7 168 24 51 24-42 43-57 13-53 20 5 8 82 20 155 41 265 292H670q151-163 204-243 34-52 1-69-53-27 71-45 68-12 6-28Z" fill="#877f66"/>
+<path d="M883 503q110 8 155 24 47 22-44 40-57 13-55 21 1 8 80 22 156 41 255 290H699q140-163 189-243 37-54 0-70-42-26 61-42 61-10 7-29Z" fill="url(#road)"/>
+<path d="M883 503q110 8 155 24 47 22-44 40-57 13-55 21 1 8 80 22 156 41 255 290H699q140-163 189-243 37-54 0-70-42-26 61-42 61-10 7-29Z" fill="url(#texture)"/>
+<path d="M964 553l28-7m-46 19-22 6m-21 20 10 8m34 22 15 13m15 27 10 19m13 29 14 30m10 31 26 59m9 28 13 43" stroke="#e4c477" stroke-width="3.5" fill="none"/>
+<path d="M993 569q-37 11-45 16 11 9 63 18 149 34 274 282m-273-281v14m55 3v22m50 5v29m48 12v37m43 13v46m37 16v57" stroke="#83928a" stroke-opacity=".73" stroke-width="4" fill="none"/>
+<use href="#palm" transform="translate(758 536) scale(.86)"/><use href="#palm" transform="translate(817 542) scale(.55)"/>
+<use href="#palm" transform="translate(1090 532) scale(.49)"/><use href="#palm" transform="translate(811 613) scale(1.05)"/>
+<use href="#palm" transform="translate(703 698) scale(1.56)"/><use href="#palm" transform="translate(647 736) scale(1.92)"/>
+<use href="#palm" transform="translate(1277 787) scale(1.72)"/><use href="#palm" transform="translate(1373 867) scale(2.37)"/>
+</svg>
