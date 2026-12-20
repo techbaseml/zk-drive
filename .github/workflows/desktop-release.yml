@@ -1,0 +1,48 @@
+name: Desktop release
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - RELEASE-v53.md
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-15, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24.4'
+          cache-dependency-path: desktop/go.sum
+      - run: go test ./...
+        working-directory: desktop
+      - run: python package.py
+        working-directory: desktop
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.os }}
+          path: desktop/out/*
+          if-no-files-found: error
+  release:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: assets
+      - name: Publish verified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd assets
+          sha256sum * > SHA256SUMS.txt
+          cd ..
+          gh release create v53 assets/* --target "$GITHUB_SHA" --title "ZK DRIVE v53 | Meridian Life" --notes-file RELEASE-v53.md --verify-tag=false
