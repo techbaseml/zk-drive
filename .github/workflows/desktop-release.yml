@@ -1,9 +1,6 @@
 name: Desktop release
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - RELEASE-v53.md
 permissions:
   contents: write
 jobs:
