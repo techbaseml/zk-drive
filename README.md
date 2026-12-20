@@ -7,7 +7,7 @@ An open-world driving and life simulation inspired by Kerala, India. Explore Mer
 
 ![Meridian coastal road — original title illustration, not gameplay footage](art/meridian-launch.svg)
 
-**[Play in your browser](https://zkdrivegame.sanjaykrishnacvra.chatgpt.site/game)** · **[Desktop releases](https://github.com/techbaseml/zk-drive/releases)**
+**[Desktop releases](https://github.com/techbaseml/zk-drive/releases)**
 
 ## Meridian Life v53
 - Explore coastal highways, challenging off-road trails, forest viewpoints and ferry destinations.
@@ -37,9 +37,8 @@ Windows 10 and 11 share the same WebView2 launcher, packaged separately for conv
 - **Ubuntu:** Open the .deb with your package installer, or run `sudo apt install ./ZK-DRIVE-v53-Ubuntu-x64.deb` (use the correct filename for your CPU).
 - **Linux:** Extract the archive, then run `./zk-drive`.
 - **Mac:** Extract the ZIP and open ZK DRIVE.app. The app is not notarized.
-- **Browser:** Use the Play link on a compatible desktop browser.
 
-The launchers are not publicly signed/notarized. If your security software blocks them, use the browser version rather than disabling protection. The launcher source is provided in this repository; the live game is hosted separately.
+The launchers are not publicly signed/notarized. If your security software blocks them, do not disable protection. The v53 online launchers are historical packages and now require private access; do not expect them to work for the public. The next independent desktop build is being prepared.
 
 ### Verification
 The web release passed 82 automated suites and a production build. Desktop builds verify package integrity and launcher behavior in CI; actual WebGL gameplay, FPS and audio on individual Windows, Linux and Mac hardware are not certified.
