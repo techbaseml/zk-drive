@@ -24,3 +24,5 @@ All are online launchers for the same live game, not standalone offline games. I
 The web release passed 82 automated test suites, the production build and live asset checks. The desktop build workflow checks launcher tests and package validity. Native hardware gameplay, GPU performance, audio and multiplayer voice on each OS remain to be verified on real devices. Check the attached SHA256SUMS.txt for the release-file hashes.
 
 The launch illustration is original artwork, not a claim about rendered gameplay.
+
+Desktop launcher build includes an integration check for opening the correct game URL.
