@@ -5,43 +5,29 @@
 
 An open-world driving and life simulation inspired by Kerala, India. Explore Meridian, drive, work, discover scenic roads, buy vehicles and build a life.
 
+**[Download Windows 10/11 x64 Setup.exe — Release 3 (v60)](https://github.com/techbaseml/zk-drive/releases/download/v60/ZK-DRIVE-60.0.0-win-x64-Setup.exe)** · [Release notes and SHA-256](https://github.com/techbaseml/zk-drive/releases/tag/v60)
+
 ![Meridian coastal road — original title illustration, not gameplay footage](art/meridian-launch.svg)
 
-**[Desktop releases](https://github.com/techbaseml/zk-drive/releases)**
-
-## Meridian Life v53
+## Meridian Life v60
 - Explore coastal highways, challenging off-road trails, forest viewpoints and ferry destinations.
 - Drive detailed vehicles with cockpit cameras, day/night cycles, weather, fuel, damage and repair.
 - Make a living with jobs, dealerships, services, property purchases and café visits.
-- Create multiplayer rooms, meet friends and drive together. Voice is optional.
-- Discover hidden challenges, collectible unlocks and date-based seasonal events.
-- Save your game, record driving clips and download them.
-
-## Downloads
-
-Choose the asset for your operating system from **[Releases](https://github.com/techbaseml/zk-drive/releases)**.
-
-| Platform | Package | Runtime |
-|---|---|---|
-| Windows 10 (64-bit) | Windows 10 x64 ZIP | Microsoft Edge WebView2 |
-| Windows 11 (64-bit) | Windows 11 x64 ZIP | Microsoft Edge WebView2 |
-| Ubuntu / Debian x64 or ARM64 | .deb | Current desktop browser + xdg-utils |
-| Other Linux x64 or ARM64 | .tar.gz | Current desktop browser + xdg-open |
-| macOS Intel | macOS x64 ZIP | macOS 13+ and current browser |
-| macOS Apple silicon | macOS arm64 ZIP | macOS 13+ and current browser |
-
-Windows 10 and 11 share the same WebView2 launcher, packaged separately for convenience. Linux and Mac launchers open the live site in your desktop browser. All packages require an internet connection and a WebGL-capable graphics setup; they are not offline game builds. Windows 7/8/8.1 and earlier are **not supported** by the current launcher/runtime. Android and iOS intentionally do not load the heavy game.
+- Visit Developer House through its interactive gate, discover the rare collector car gift, and explore four floors of Grand Motor Gallery.
+- Discover hidden challenges, collectible unlocks and date-based seasonal events; record driving clips and download them.
 
 ## Installation
-- **Windows:** Extract the ZIP and open the EXE. Install [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) if missing.
-- **Ubuntu:** Open the .deb with your package installer, or run `sudo apt install ./ZK-DRIVE-v53-Ubuntu-x64.deb` (use the correct filename for your CPU).
-- **Linux:** Extract the archive, then run `./zk-drive`.
-- **Mac:** Extract the ZIP and open ZK DRIVE.app. The app is not notarized.
+1. Download the v60 Windows x64 Setup.exe from the link above.
+2. Run the installer and choose whether to add the branded desktop shortcut.
+3. Launch ZK DRIVE Meridian Life from Start or the desktop. Offline single-player runs without a browser or internet; local saves are retained.
 
-The launchers are not publicly signed/notarized. If your security software blocks them, do not disable protection. The v53 online launchers are historical packages and now require private access; do not expect them to work for the public. The next independent desktop build is being prepared.
+Windows 7/8/8.1, Linux and macOS are not supported by this v60 installer. The installer is unsigned; do not disable security protection. Native Windows gameplay and GPU performance remain unverified.
+
+## Release history
+[All three releases](https://github.com/techbaseml/zk-drive/releases): v60 is the latest offline Windows setup, v57 is the previous offline Windows release, and v53 contains historical online launcher packages for Windows, Linux and macOS that are not standalone games. The automatically generated source ZIP does not contain the installed game.
 
 ### Verification
-The web release passed 82 automated suites and a production build. Desktop builds verify package integrity and launcher behavior in CI; actual WebGL gameplay, FPS and audio on individual Windows, Linux and Mac hardware are not certified.
+Automated gameplay checks, production site build, offline runtime and installer archive integrity checks passed. Actual Windows hardware gameplay, FPS and audio have not been certified.
 
 ## Credits
 ZK LABS | TechBaseML · Developer: Sanjay Krishna.
