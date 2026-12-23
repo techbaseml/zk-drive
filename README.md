@@ -52,6 +52,12 @@ An open-world driving and life simulation inspired by Kerala, India. Explore Mer
 >
 > My biggest challenge was getting access to GPT-6.3 Astra, as I did not initially have a Pro subscription. I wanted to develop this project entirely without spending money, and I managed to claim a limited-time offer that gave me access. That opportunity helped me keep the project moving.
 >
+> At the beginning, I did not have a working laptop of my own, so my original plan was to develop a game that I could play on my phone. Seeing what GPT-6.3 Astra could achieve made me reconsider that idea. I wanted to challenge myself and turn ZK DRIVE into a proper desktop game.
+>
+> I found an old, unused laptop at home and managed to get a lightweight Windows 10 setup running on it. The laptop was far from ideal, but it gave me a way to test the game. During some driving sessions, the car would occasionally stop responding or get stuck. At first, I wondered whether there was a problem in the game itself. I tried running other games on the same laptop and experienced similar freezes, which led me to suspect that my ageing hardware was contributing to the problem. With some trial and error and adjustments, I managed to keep testing and developing ZK DRIVE.
+>
+> What you see here is more than just a GitHub repository. It represents days of effort, experimentation, overcoming limitations and not giving up. Writing everything manually would have taken me much longer. GPT-6.3 Astra helped me bring my ideas much closer to reality, even with the limited equipment I had.
+>
 > When I tested ZK DRIVE, I was genuinely impressed by the results. This is one of my favourite projects, and I'm grateful to OpenAI for creating such a capable model. It has made ambitious game development feel much more achievable for me.
 >
 > — Sanjay Krishna, developer of ZK DRIVE
