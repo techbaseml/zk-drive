@@ -46,13 +46,17 @@ An open-world driving and life simulation inspired by Kerala, India. Explore Mer
 ## Release history
 [All releases](https://github.com/techbaseml/zk-drive/releases). v62.0.13 is Release 14 with five current-version binary packages and a checksum manifest. Earlier releases remain available separately. Automatically generated repository source ZIPs are not the installed game.
 
-## Developer appreciation — GPT-6.3 Astra
+## My development experience with GPT-6.3 Astra
 
-> I built ZK DRIVE with GPT-6.3 Astra. I've tried many projects, and ZK DRIVE is one of the projects I've put the most effort into. When I tested the game, I was very pleased with the output. I especially appreciate GPT-6.3 Astra and the progress that AI-assisted development makes possible. Thank you, OpenAI, for building such a powerful model.
+> I've experimented with many projects, and ZK DRIVE is one of the projects I've put the most effort into. I built it with GPT-6.3 Astra, and I believe developing a game of this scope manually would have taken me much longer. The model helped me turn my ideas into working features quickly, while I tested the results and guided further improvements.
+>
+> My biggest challenge was getting access to GPT-6.3 Astra, as I did not initially have a Pro subscription. I wanted to develop this project entirely without spending money, and I managed to claim a limited-time offer that gave me access. That opportunity helped me keep the project moving.
+>
+> When I tested ZK DRIVE, I was genuinely impressed by the results. This is one of my favourite projects, and I'm grateful to OpenAI for creating such a capable model. It has made ambitious game development feel much more achievable for me.
 >
 > — Sanjay Krishna, developer of ZK DRIVE
 
-ZK DRIVE has been developed iteratively with AI assistance, testing and design direction from its creator; this acknowledgement is the developer's personal review, not a claim that every component was produced exclusively by one model.
+This is the developer's personal account of his AI-assisted development experience, not a claim that every component was produced exclusively by one model or that every user can access the same promotional offer.
 
 ### Verification
 Automated offline game logic, save/licence, gear, fuel, collision, GPS, HUD, two-client encrypted localhost LAN chat/money transfer/races and three-driver podium passed. Linux Electron and offline SQLite server tests passed. Mac package architecture, ad-hoc signatures/resource seals and archives checked. Live HTTPS room creation/join, chat, virtual wallet delivery, race readiness and audio signaling passed with independent test profiles; actual Windows laptop-to-cloud join and two-way chat passed in Release 7. Release 8 live host/guest spawn, owned-car import and approved passenger seat/release passed. LAN shared vehicle consent, towing, account and room tests, 8-viewport HUD, Chromium update gating and vendor delivery/traffic geometry tests passed. Release 14's five installers were verified against the bundled game and launcher archives, and all public asset SHA-256 digests matched. Real WebGL water-reflection and shadow checks, four HUD layouts and Low-graphics game entry/GPS checks passed. Native UE5 expansion is not included. Live independent host/guest tests verified house/garage consent, denial, physical opening, revocation and vehicle bay labels. Native Windows/macOS installation, actual microphone playback, cross-country play, graphics/FPS and physical two-device LAN playtests remain unverified.
