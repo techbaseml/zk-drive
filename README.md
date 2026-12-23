@@ -5,11 +5,11 @@
 
 An open-world driving and life simulation inspired by Kerala, India. Explore Meridian, drive, work, discover scenic roads, buy vehicles and build a life.
 
-**[Download Release 11 (v62.0.10)](https://github.com/techbaseml/zk-drive/releases/tag/v62.0.10)** · [Windows Setup.exe](https://github.com/techbaseml/zk-drive/releases/download/v62.0.10/ZK-DRIVE-62.0.10-win-x64-Setup.exe) · [Ubuntu .deb](https://github.com/techbaseml/zk-drive/releases/download/v62.0.10/ZK-DRIVE-62.0.10-ubuntu-amd64.deb) · [Linux tar.gz](https://github.com/techbaseml/zk-drive/releases/download/v62.0.10/ZK-DRIVE-62.0.10-linux-x64.tar.gz) · [macOS Intel](https://github.com/techbaseml/zk-drive/releases/download/v62.0.10/ZK-DRIVE-62.0.10-macOS-intel-x64.zip) · [macOS Apple Silicon](https://github.com/techbaseml/zk-drive/releases/download/v62.0.10/ZK-DRIVE-62.0.10-macOS-apple-silicon-arm64.zip)
+**[Download Release 12 (v62.0.11)](https://github.com/techbaseml/zk-drive/releases/tag/v62.0.11)** · [Windows Setup.exe](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-win-x64-Setup.exe) · [Ubuntu .deb](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-ubuntu-amd64.deb) · [Linux tar.gz](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-linux-x64.tar.gz) · [macOS Intel](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-macOS-intel-x64.zip) · [macOS Apple Silicon](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-macOS-apple-silicon-arm64.zip)
 
 ![Meridian coastal road — original title illustration, not gameplay footage](art/meridian-launch.svg)
 
-## Meridian Life v62.0.10
+## Meridian Life v62.0.11
 - Explore coastal highways, challenging off-road trails, forest viewpoints and ferry destinations.
 - Drive detailed vehicles with live cockpit instruments, manual or automatic gears, day/night cycles, weather, fuel, damage and repair.
 - Make a living with taxi jobs, dealerships, services, property purchases, cafés, groceries and home cooking.
@@ -30,6 +30,10 @@ An open-world driving and life simulation inspired by Kerala, India. Explore Mer
 - Three Gold Key benefits: unique account code for one free Meridian Gold paint and a one-time ₹2 lakh eligible resale premium; unlimited free washes while walking near owned vehicles; one free ₹55 lakh (in-game) Nissan Silvia S13 Gold Key Edition.
 - Optional LAN and Internet room audio voice: mic consent, listen-only, mute and deafen. Direct voice may not connect on restrictive networks until TURN is configured.
 
+- Meridian OS phone with working messages, payments, vehicles, services, taxi, accounts and event apps; independent owner-consent prompts, driver HUD clearance, seated avatar fit and queued race checkpoints.
+- Front-door and ground-floor garage access requires owner permission; garages show real vehicle names and consent can be revoked. Annual Christmas snowman challenge, Onam flower gifts, Holi colours and Diwali lamps offer rare collector reward cars valued at ₹1–10 crore in-game.
+- Update saves and opens the official release page before closing. Midnight advances the in-game day without requiring sleep.
+
 ## Installation
 - **Windows 10/11 x64:** close older ZK DRIVE, install the Setup.exe over the existing copy and keep saved data. The in-game Update button opens the official release starting with v62.0.4. Do not uninstall or delete saves.
 - **Ubuntu/Debian amd64:** install the supplied .deb package. The app is registered in the desktop menu.
@@ -37,10 +41,10 @@ An open-world driving and life simulation inspired by Kerala, India. Explore Mer
 - **macOS Intel/Apple Silicon:** use the correct CPU-specific .app ZIP. Mac packages are ad-hoc signed but not Apple-notarized; Gatekeeper may block them. Windows installer is unsigned. Do not disable system security protections.
 
 ## Release history
-[All releases](https://github.com/techbaseml/zk-drive/releases). v62.0.10 is a separate Release 9 with five current-version binary packages and checksums. Earlier releases remain available separately. Automatically generated repository source ZIPs are not the installed game.
+[All releases](https://github.com/techbaseml/zk-drive/releases). v62.0.11 is Release 12 with five current-version binary packages and a checksum manifest. Earlier releases remain available separately. Automatically generated repository source ZIPs are not the installed game.
 
 ### Verification
-Automated offline game logic, save/licence, gear, fuel, collision, GPS, HUD, two-client encrypted localhost LAN chat/money transfer/races and three-driver podium passed. Linux Electron and offline SQLite server tests passed. Mac package architecture, ad-hoc signatures/resource seals and archives checked. Live HTTPS room creation/join, chat, virtual wallet delivery, race readiness and audio signaling passed with independent test profiles; actual Windows laptop-to-cloud join and two-way chat passed in Release 7. Release 8 live host/guest spawn, owned-car import and approved passenger seat/release passed. LAN shared vehicle consent, towing, account and room tests, 8-viewport HUD, Chromium update gating and vendor delivery/traffic geometry tests passed. Native Windows/macOS installation, actual microphone playback, cross-country play, graphics/FPS and physical two-device LAN playtests remain unverified.
+Automated offline game logic, save/licence, gear, fuel, collision, GPS, HUD, two-client encrypted localhost LAN chat/money transfer/races and three-driver podium passed. Linux Electron and offline SQLite server tests passed. Mac package architecture, ad-hoc signatures/resource seals and archives checked. Live HTTPS room creation/join, chat, virtual wallet delivery, race readiness and audio signaling passed with independent test profiles; actual Windows laptop-to-cloud join and two-way chat passed in Release 7. Release 8 live host/guest spawn, owned-car import and approved passenger seat/release passed. LAN shared vehicle consent, towing, account and room tests, 8-viewport HUD, Chromium update gating and vendor delivery/traffic geometry tests passed. Release 12's five installers were rebuilt and checked against the bundled game and launcher archives. Live independent host/guest tests verified house/garage consent, denial, physical opening, revocation and vehicle bay labels. Native Windows/macOS installation, actual microphone playback, cross-country play, graphics/FPS and physical two-device LAN playtests remain unverified.
 
 ## Credits
 ZK LABS | TechBaseML · Developer: Sanjay Krishna.
