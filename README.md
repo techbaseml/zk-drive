@@ -1,15 +1,18 @@
 <p align="center"><img src="art/icon.svg" width="104" alt="ZK DRIVE logo"></p>
 
 # ZK DRIVE | Meridian Life
-**Built by ZK LABS · TechBaseML**
+**Built by ZK LABS · TechBaseML**  
+AI-assisted development with ChatGPT and Codex · Special appreciation to GPT-6.3 Astra.
 
 An open-world driving and life simulation inspired by Kerala, India. Explore Meridian, drive, work, discover scenic roads, buy vehicles and build a life.
 
-**[Download Release 12 (v62.0.11)](https://github.com/techbaseml/zk-drive/releases/tag/v62.0.11)** · [Windows Setup.exe](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-win-x64-Setup.exe) · [Ubuntu .deb](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-ubuntu-amd64.deb) · [Linux tar.gz](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-linux-x64.tar.gz) · [macOS Intel](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-macOS-intel-x64.zip) · [macOS Apple Silicon](https://github.com/techbaseml/zk-drive/releases/download/v62.0.11/ZK-DRIVE-62.0.11-macOS-apple-silicon-arm64.zip)
+**[Download Release 14 (v62.0.13)](https://github.com/techbaseml/zk-drive/releases/tag/v62.0.13)** · [Windows Setup.exe](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-win-x64-Setup.exe) · [Ubuntu .deb](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-ubuntu-amd64.deb) · [Linux tar.gz](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-linux-x64.tar.gz) · [macOS Intel](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-macOS-intel-x64.zip) · [macOS Apple Silicon](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-macOS-apple-silicon-arm64.zip)
 
 ![Meridian coastal road — original title illustration, not gameplay footage](art/meridian-launch.svg)
 
-## Meridian Life v62.0.11
+## Meridian Life v62.0.13
+- Release 14 includes dynamic river and ocean reflections and shadows, moving clouds and waves, a circular live RPM/speed/gear HUD, detailed market baskets and six vehicle-only stops excluded from walking bus routes.
+- Release 13 introduced five annual five-day festival windows, illuminated Meridian’s Oil stations, 59 fitted vehicle interiors, collision and traffic improvements, property customization and robotic shop automation.
 - Explore coastal highways, challenging off-road trails, forest viewpoints and ferry destinations.
 - Drive detailed vehicles with live cockpit instruments, manual or automatic gears, day/night cycles, weather, fuel, damage and repair.
 - Make a living with taxi jobs, dealerships, services, property purchases, cafés, groceries and home cooking.
@@ -41,10 +44,18 @@ An open-world driving and life simulation inspired by Kerala, India. Explore Mer
 - **macOS Intel/Apple Silicon:** use the correct CPU-specific .app ZIP. Mac packages are ad-hoc signed but not Apple-notarized; Gatekeeper may block them. Windows installer is unsigned. Do not disable system security protections.
 
 ## Release history
-[All releases](https://github.com/techbaseml/zk-drive/releases). v62.0.11 is Release 12 with five current-version binary packages and a checksum manifest. Earlier releases remain available separately. Automatically generated repository source ZIPs are not the installed game.
+[All releases](https://github.com/techbaseml/zk-drive/releases). v62.0.13 is Release 14 with five current-version binary packages and a checksum manifest. Earlier releases remain available separately. Automatically generated repository source ZIPs are not the installed game.
+
+## Developer appreciation — GPT-6.3 Astra
+
+> I've tried many projects, and ZK DRIVE is one of the projects I've put the most effort into. When I tested the game, I was very pleased with the output. I especially appreciate GPT-6.3 Astra and the progress that AI-assisted development makes possible. Thank you, OpenAI, for building such a powerful model.
+>
+> — Sanjay Krishna, developer of ZK DRIVE
+
+ZK DRIVE has been developed iteratively with AI assistance, testing and design direction from its creator; this acknowledgement is the developer's personal review, not a claim that every component was produced exclusively by one model.
 
 ### Verification
-Automated offline game logic, save/licence, gear, fuel, collision, GPS, HUD, two-client encrypted localhost LAN chat/money transfer/races and three-driver podium passed. Linux Electron and offline SQLite server tests passed. Mac package architecture, ad-hoc signatures/resource seals and archives checked. Live HTTPS room creation/join, chat, virtual wallet delivery, race readiness and audio signaling passed with independent test profiles; actual Windows laptop-to-cloud join and two-way chat passed in Release 7. Release 8 live host/guest spawn, owned-car import and approved passenger seat/release passed. LAN shared vehicle consent, towing, account and room tests, 8-viewport HUD, Chromium update gating and vendor delivery/traffic geometry tests passed. Release 12's five installers were rebuilt and checked against the bundled game and launcher archives. Live independent host/guest tests verified house/garage consent, denial, physical opening, revocation and vehicle bay labels. Native Windows/macOS installation, actual microphone playback, cross-country play, graphics/FPS and physical two-device LAN playtests remain unverified.
+Automated offline game logic, save/licence, gear, fuel, collision, GPS, HUD, two-client encrypted localhost LAN chat/money transfer/races and three-driver podium passed. Linux Electron and offline SQLite server tests passed. Mac package architecture, ad-hoc signatures/resource seals and archives checked. Live HTTPS room creation/join, chat, virtual wallet delivery, race readiness and audio signaling passed with independent test profiles; actual Windows laptop-to-cloud join and two-way chat passed in Release 7. Release 8 live host/guest spawn, owned-car import and approved passenger seat/release passed. LAN shared vehicle consent, towing, account and room tests, 8-viewport HUD, Chromium update gating and vendor delivery/traffic geometry tests passed. Release 14's five installers were verified against the bundled game and launcher archives, and all public asset SHA-256 digests matched. Real WebGL water-reflection and shadow checks, four HUD layouts and Low-graphics game entry/GPS checks passed. Native UE5 expansion is not included. Live independent host/guest tests verified house/garage consent, denial, physical opening, revocation and vehicle bay labels. Native Windows/macOS installation, actual microphone playback, cross-country play, graphics/FPS and physical two-device LAN playtests remain unverified.
 
 ## Credits
 ZK LABS | TechBaseML · Developer: Sanjay Krishna.
