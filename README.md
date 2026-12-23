@@ -2,7 +2,7 @@
 
 # ZK DRIVE | Meridian Life
 **Built by ZK LABS · TechBaseML**  
-AI-assisted development with ChatGPT and Codex · Special appreciation to GPT-6.3 Astra.
+AI-assisted development with ChatGPT and Codex · GPT-6.3 Astra (developer credit).
 
 An open-world driving and life simulation inspired by Kerala, India. Explore Meridian, drive, work, discover scenic roads, buy vehicles and build a life.
 
@@ -48,7 +48,7 @@ An open-world driving and life simulation inspired by Kerala, India. Explore Mer
 
 ## Developer appreciation — GPT-6.3 Astra
 
-> I've tried many projects, and ZK DRIVE is one of the projects I've put the most effort into. When I tested the game, I was very pleased with the output. I especially appreciate GPT-6.3 Astra and the progress that AI-assisted development makes possible. Thank you, OpenAI, for building such a powerful model.
+> I built ZK DRIVE with GPT-6.3 Astra. I've tried many projects, and ZK DRIVE is one of the projects I've put the most effort into. When I tested the game, I was very pleased with the output. I especially appreciate GPT-6.3 Astra and the progress that AI-assisted development makes possible. Thank you, OpenAI, for building such a powerful model.
 >
 > — Sanjay Krishna, developer of ZK DRIVE
 
