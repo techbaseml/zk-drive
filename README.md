@@ -6,7 +6,7 @@ AI-assisted development with ChatGPT and Codex · GPT-6.3 Astra (developer credi
 
 An open-world driving and life simulation inspired by Kerala, India. Explore Meridian, drive, work, discover scenic roads, buy vehicles and build a life.
 
-**[Download Release 14 (v62.0.13)](https://github.com/techbaseml/zk-drive/releases/tag/v62.0.13)** · [Windows Setup.exe](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-win-x64-Setup.exe) · [Ubuntu .deb](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-ubuntu-amd64.deb) · [Linux tar.gz](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-linux-x64.tar.gz) · [macOS Intel](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-macOS-intel-x64.zip) · [macOS Apple Silicon](https://github.com/techbaseml/zk-drive/releases/download/v62.0.13/ZK-DRIVE-62.0.13-macOS-apple-silicon-arm64.zip)
+**[Download the latest desktop release](https://github.com/techbaseml/zk-drive/releases/latest)** · Windows, Ubuntu, Linux, macOS Intel and Apple Silicon packages · [Previous releases](https://github.com/techbaseml/zk-drive/releases)
 
 ![Meridian coastal road — original title illustration, not gameplay footage](art/meridian-launch.svg)
 
