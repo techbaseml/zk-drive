@@ -1,0 +1,46 @@
+name: Meridian v62.0.20 packages
+on:
+  push:
+    branches: ['desktop-build/v62.0.20']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - id: build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash rebuild/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meridian-packages
+          path: ${{ steps.build.outputs.packages }}/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+  draft:
+    needs: package
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: meridian-packages
+      - name: Attach verified packages to the existing draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          test "$(gh release view v62.0.20 --json isDraft --jq .isDraft)" = true
+          sha256sum -c SHA256SUMS
+          gh release upload v62.0.20 ZK-DRIVE-62.0.20-* SHA256SUMS

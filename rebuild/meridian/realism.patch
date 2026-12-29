@@ -1,0 +1,713 @@
+diff -ru original/public/coast.mjs game/public/coast.mjs
+--- original/public/coast.mjs	2026-12-29 15:45:30.814270673 +0000
++++ game/public/coast.mjs	2026-12-29 15:54:20.658042607 +0000
+@@ -114,30 +114,44 @@
+  float hx=dot(slopes,vec4(.117,.25,.471,.635));
+  float hz=dot(slopes,vec4(.069,-.183,.333,-.482));
+  // Crossed capillary ripples, anti-aliased with distance rather than long flat bands.
+- float capillary=(1.-smoothstep(10.,65.,nearRange))*t;
++ float capillary=(1.-smoothstep(10.,65.,nearRange))*(.42+.58*t);
++ // Band-limit the fine wave normals to the pixel footprint at grazing angles.
++ vec2 warp=p+.44*sin(phase.xz+sin(phase.yw))+.28*vec2(sin(p.y*1.72+time),sin(p.x*1.52-time*.82));
++ vec2 grain=sin(vec2(dot(warp,vec2(6.4,4.3))-time*5.3,dot(warp,vec2(4.8,-7.9))+time*4.1));
++ vec2 fine=sin(vec2(dot(p,vec2(-12.3,7.5))+time*6.4,dot(p,vec2(9.1,15.7))-time*7.2)+1.83*grain.yx);
++ float footprint=length(fwidth(p));
++ vec2 chop=.033*grain*(1.-smoothstep(.11,.65,footprint))+.028*fine*(1.-smoothstep(.045,.32,footprint));
++ hx+=chop.x;hz+=chop.y;
+  hx+=capillary*(.025*sin(dot(p,vec2(1.54,2.37))+time*3.12)+.014*sin(dot(p,vec2(-3.11,.92))-time*2.61));
+  hz+=capillary*(.02*sin(dot(p,vec2(.96,-1.83))-time*2.55)+.012*sin(dot(p,vec2(2.63,1.89))+time*3.4));
+  vec3 norm=normalize(vec3(-hx*(1.0+t*1.15),1.0,-hz*(1.0+t*1.15)));
+  vec3 eye=normalize(cameraPosition-vSurface);
+  float facing=clamp(dot(norm,eye),0.0,1.0);
+- float fresnel=.035+.965*pow(1.0-facing,5.0);
++ float fresnel=.0204+.9796*pow(1.0-facing,5.0);
+  float shallow=1.0-smoothstep(2.0,53.0,s);
+  float foreground=length(cameraPosition-vSurface);
+  vec3 water=mix(deepColor,sandColor,shallow);
++ float path=(.2+.075*max(s,0.))/max(.28,facing);
++ water*=mix(vec3(1.),vec3(.48,.78,.89),1.-exp(-path*.74));
+  float groove=sin(p.x*.57+time*1.78+sin(p.y*.09+time*.59)*1.95);
+  float tide=s-.52+sin(p.y*.119-time*1.7)*1.2+sin(p.y*.41+time)*.48;
+  float swash=1.0-smoothstep(.87,2.9,abs(tide));
+  float breakers=(1.0-smoothstep(3.5,18.0,s))*smoothstep(.42,.91,groove);
+  float crests=smoothstep(.40,.54,dot(sin(phase),amplitudes*detailFade))*.36;
+  float textureDapples=sin(p.x*1.93+p.y*3.77)*sin(p.x*4.09-p.y*2.66);
+- float glint=pow(max(0.0,dot(reflect(-sunDirection,norm),eye)),mix(90.0,38.0,smoothstep(50.,280.,nearRange)));
+- vec3 sky=actualWaterReflection(skyColor,vSurface,vec2(hx,hz),fresnel,foreground);
+- vec3 c=mix(water,sky,fresnel*.82);
++ float spec=clamp(dot(reflect(-sunDirection,norm),eye),0.,1.);
++ float glint=.36*pow(spec,52.)+mix(4.1,.6,smoothstep(.04,.5,footprint))*pow(spec,540.);
++ vec3 scattered=mix(airColor,skyColor,smoothstep(.015,.49,reflect(-eye,norm).y));
++ vec3 sky=actualWaterReflection(scattered,vSurface,vec2(hx,hz),fresnel,foreground);
++ vec3 c=mix(water,sky,fresnel*.94);
+  c*=.94+(.86+norm.z*.37+norm.x*.37)*.09;
+  float occlusion=actualWaterShadow(vSurface);
+  c*=occlusion;
+  c+=vec3(1.0,.91,.69)*glint*glow*occlusion;
+- c=mix(c,foamColor,clamp((swash*.71+breakers*.47+crests)*(.85+.14*textureDapples),0.0,.9));
++ float cells=.51+(.23*textureDapples+.26*grain.x*grain.y)*(1.-smoothstep(.16,.55,footprint));
++ float foam=swash*.53+breakers*.49+crests;
++ float lace=smoothstep(.42,.91,foam+cells*.48);
++ c=mix(c,foamColor*occlusion,clamp(foam*.33+.73*lace,0.,.9));
+  float fog=1.0-exp(-fogDensity*fogDensity*foreground*foreground);
+  c=mix(c,airColor,fog);
+  gl_FragColor=vec4(c,1.0);
+@@ -325,10 +339,10 @@
+    uniforms.deepColor.value.set(deep).lerp(autoDeep,k).lerp(autoDeepNight,n);
+    uniforms.sandColor.value.set(shallow).lerp(autoSand,k).lerp(autoSandNight,n);
+    uniforms.foamColor.value.set(foam).lerp(autoFoam,k).lerp(autoFoamNight,n);
+-   uniforms.airColor.value.set(air).lerp(autoAir,k).lerp(autoAirNight,n);
+-   uniforms.sunDirection.value.set(...solar.vector).normalize();
+-   uniforms.glow.value=(wet?.26:.58)*(1-n)+.07*n+k*.26;
+-   uniforms.fogDensity.value=foggy?.0044:wet?.0019:.00135+n*.00145;
++   uniforms.airColor.value.setHex(solar.bottom);
++   uniforms.sunDirection.value.set(...(solar.solarVector||solar.vector)).normalize();
++   uniforms.glow.value=(.76+k*.35)*(solar.sunDisc??(1-n));
++   uniforms.fogDensity.value=scene.fog?.density??solar.fogDensity;
+    last=null;return;
+   }
+   const key=[night,sunset,wet,foggy].join();
+diff -ru original/public/engine-audio.mjs game/public/engine-audio.mjs
+--- original/public/engine-audio.mjs	2026-12-29 15:45:30.818270637 +0000
++++ game/public/engine-audio.mjs	2026-12-29 15:54:20.648112157 +0000
+@@ -40,9 +40,13 @@
+  const speed=clamp(Math.abs(num(frame.speed)),0,125),vol=clamp(num(frame.volume,.22),0,1);
+  const running=!!frame.active,cockpit=!!frame.cockpit,shift=frame.shifting ? .82 : 1;
+  const lug=clamp(num(frame.lug),0,1),overrev=clamp(num(frame.overrev),0,1),struggle=profile.type==='electric'?0:Math.max(lug,overrev*.72);
+- const hz=profile.type==='electric'?(34+speed*(4.7+profile.signature)+load*20)*profile.tune:rpm*profile.cyl/120*profile.tune;
++ const hz=profile.type==='electric'?(34+speed*(4.7+profile.signature)+load*20)*profile.tune:rpm*(profile.family==='rotary'?2:profile.cyl/2)/60;
+  const ev=profile.type==='electric',stage=profile.stage||0,tuneGain=1+stage*(ev?.04+.06*load:.07+.12*load),gain=running?vol*(ev?.035+.13*load+.055*clamp(speed/40,0,1):.11+.20*load+.075*clamp(speed/40,0,1))*shift*(cockpit ? .74 : 1)*tuneGain:0;
+- return {hz,sub:Math.max(18,hz*profile.subRatio),gain, intake:gain*(ev?.025+.06*load:.05+(.28+stage*.055)*load),
++ // Keep combustion orders locked to crank speed. A two-rotor engine
++ // fires twice per shaft revolution. Timbre varies independently of RPM.
++ const sub=ev?hz*profile.subRatio:hz*(profile.cyl===6||profile.cyl===12?1/3:.5);
++ const idle=ev?0:1-clamp((rpm-810)/650,0,1);
++ return {hz,sub:Math.max(15,sub),idle,gain, intake:gain*(ev?.025+.06*load:.05+(.28+stage*.055)*load),
+   cutoff:(profile.type==='electric'?500:260)+profile.color*(hz*(cockpit?1.2:2.2)+load*(cockpit?370:570)),
+   color:profile.color,load,struggle,lug,overrev,bass:profile.bass,roughness:profile.roughness};
+ }
+@@ -89,9 +93,11 @@
+   if(!frame.active){stop();return;}
+   const p=engineCharacter(spec);const data=engineFrame(p,frame);const now=ctx.currentTime;
+   if(lastProfile!==p.key){lastProfile=p.key;if(!exhaust(p))body.type=p.type==='electric'?'sine':p.type==='muscle'?'square':'sawtooth';sub.type=p.type==='electric'?'sine':'triangle';}
++  // A little idle-speed hunting decays as the engine takes load.
++  const hunt=data.idle*(1-data.load)*(.008*Math.sin(now*6.7+p.signature)+.004*Math.sin(now*16.3));
+   const pulse=Math.sin(now*(data.lug>data.overrev?48:95))*data.struggle*data.roughness;
+   to(a.gain,1-data.bass,now,.08);to(b.gain,data.bass,now,.08);
+-  to(body.frequency,data.hz*(1+.09*pulse),now,.024);to(sub.frequency,data.sub*(1+.13*pulse),now,.024);
++  to(body.frequency,data.hz*(1+hunt+.048*pulse),now,.024);to(sub.frequency,data.sub*(1+hunt+.048*pulse),now,.024);
+   to(filter.frequency,data.cutoff*(1-.28*data.lug),now,.07);to(bus.gain,data.gain*(1+.24*data.struggle+.17*pulse),now,.024);
+   to(intake.gain,noiseBuffer?data.intake+data.gain*.12*data.struggle:0,now,.09);to(air.frequency,430+data.color*(data.hz*.72+data.load*400),now);
+  }
+@@ -99,7 +105,7 @@
+   const p=engineCharacter(spec),level=clamp(num(volume)*(1+p.stage*.06),0,1),t=ctx.currentTime;
+   if(level<=0||ctx.state==='closed')return;
+   const spin=ctx.createOscillator(),power=ctx.createGain(),tone=ctx.createBiquadFilter();
+-  const electric=p.type==='electric',fire=electric?164*p.tune:Math.max(31,810*p.cyl/120*p.tune);
++  const electric=p.type==='electric',fire=electric?164*p.tune:Math.max(31,810*(p.family==='rotary'?4:p.cyl)/120);
+   spin.type=electric?'sine':'sawtooth';tone.type='lowpass';tone.frequency.value=electric?1800:420*p.color;
+   spin.connect(tone);tone.connect(power);power.connect(output);
+   envelope(spin.frequency,electric?[[0,80],[.14,245],[.24,fire],[.36,135]]:[[0,26],[p.crank*.63,37],[p.crank*.88,27],[p.crank,fire*1.33],[p.crank+.16,fire*1.56],[p.crank+.42,fire]],t);
+diff -ru original/public/environment.mjs game/public/environment.mjs
+--- original/public/environment.mjs	2026-12-29 15:45:30.818270637 +0000
++++ game/public/environment.mjs	2026-12-29 15:54:20.644183309 +0000
+@@ -179,7 +179,7 @@
+  uniform float time;
+  uniform sampler2D slopeMap;
+  uniform vec4 basin;
+- uniform vec3 horizon;
++ uniform vec3 horizon, lightDir, lightColor;
+  uniform float mist;
+  varying vec3 waterWorld;
+  ${waterSceneOpticsGLSL}
+@@ -222,13 +222,13 @@
+   tint*=daylight*(.89+.19*a.b+.10*b.b);
+   sky=actualWaterReflection(sky,waterWorld,slope,fresnel,viewDistance);
+   vec3 water=mix(tint,sky,clamp(.087+fresnel*.91,0.,1.));
+-  vec3 lightDir=normalize(vec3(-.59,.91,-.75));
++  
+   float spec=max(0.,dot(mirror,lightDir));
+   float sun=pow(spec,258.)*2.45+pow(spec,38.)*.16;
+-  float sparkle=pow(max(0.,dot(mirror,normalize(vec3(.38,.62,.81)))),120.)*.14;
++  float sparkle=pow(spec,640.)*fine*(.25+1.55*c.b);
+   float occlusion=actualWaterShadow(waterWorld);
+   water*=occlusion;
+-  water+=vec3(1.,.917,.73)*(sun+sparkle)*daylight*occlusion;
++  water+=lightColor*(sun+sparkle)*daylight*occlusion;
+   float coastBand=distanceToLand+(a.b-.5)*.60+(b.b-.5)*.24;
+   float foam=(1.-smoothstep(.018,.42,abs(coastBand-.13)))*smoothstep(.20,.64,c.b+.18*b.a);
+   float threads=smoothstep(.62,.78,a.b*.43+b.b*.42+c.b*.15)*(.20+.22*stream);
+@@ -262,7 +262,7 @@
+  reeds.name='riverbank-rushes';reeds.receiveShadow=true;scene.add(reeds);
+ }
+ export function createLandscape(T,scene,cube,mat,obstacles){
+- const uniforms={...waterOpticsUniforms(T),time:{value:0},slopeMap:{value:rippleMap(T)},horizon:{value:new T.Color(0xdceffa)},mist:{value:.00165},
++ const uniforms={...waterOpticsUniforms(T),time:{value:0},lightDir:{value:new T.Vector3()},lightColor:{value:new T.Color()},slopeMap:{value:rippleMap(T)},horizon:{value:new T.Color(0xdceffa)},mist:{value:.00165},
+   basin:{value:new T.Vector4(RIVER_BASIN.x,RIVER_BASIN.z,RIVER_BASIN.rx,RIVER_BASIN.rz)}};
+  addBankReeds(T,scene);
+  function ribbon(width,y,material,name){const v=[],uv=[],idx=[];for(let i=0;i<=160;i++){const z=-800+i*10,x=riverCenter(z);for(const side of [-1,1]){v.push(x+side*width/2,y,z);uv.push((side+1)/2,i/8);}if(i<160){const a=i*2;idx.push(a,a+2,a+1,a+1,a+2,a+3);}}const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();const mesh=new T.Mesh(g,material);mesh.name=name;scene.add(mesh);return mesh;}
+@@ -304,8 +304,18 @@
+  }};
+ }
+ export function leafGeometry(T,mergeGeometries){const planes=[];for(let i=0;i<3;i++){const p=new T.PlaneGeometry(2.5,2.2,2,2);p.rotateY(i*Math.PI/3);planes.push(p);}const merged=mergeGeometries(planes,false);for(const p of planes)p.dispose();return merged;}
+-export function leafMaterial(T,document){const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const c=canvas.getContext('2d');let seed=42;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};c.clearRect(0,0,256,256);for(let i=0;i<280;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*111,x=128+Math.cos(a)*r,y=128+Math.sin(a)*r*.82;c.save();c.translate(x,y);c.rotate(a+rand());c.fillStyle=['#718947','#8a9f5b','#526f38','#abc277'][i%4];c.beginPath();c.ellipse(0,0,4+rand()*5,2+rand()*3,0,0,Math.PI*2);c.fill();c.restore();}const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const material=new T.MeshStandardMaterial({map:texture,alphaTest:.45,side:T.DoubleSide,roughness:.92,color:0xffffff});const wind={value:0};material.onBeforeCompile=s=>{s.uniforms.forestTime=wind;s.vertexShader='uniform float forestTime;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+- transformed.x+=sin(forestTime*1.2+instanceMatrix[3].x*.17+instanceMatrix[3].z*.13+position.y)*.08*(position.y+1.1);`);};material.customProgramCacheKey=()=> 'foliage-wind-v1';return {material,wind};}
++export function leafMaterial(T,document){const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const c=canvas.getContext('2d');let seed=42;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};c.clearRect(0,0,256,256);// Dense central clusters preserve canopy coverage in distant mip levels.
++for(let i=0;i<94;i++){
++ const a=rand()*Math.PI*2,r=Math.sqrt(rand())*84;
++ c.fillStyle=['#44582e','#4e682f','#566e39'][i%3];
++ c.beginPath();c.ellipse(128+Math.cos(a)*r,128+Math.sin(a)*r*.8,10+rand()*11,7+rand()*8,a,0,Math.PI*2);c.fill();
++}
++for(let i=0;i<405;i++){const a=rand()*Math.PI*2,r=Math.sqrt(rand())*111,x=128+Math.cos(a)*r,y=128+Math.sin(a)*r*.82;c.save();c.translate(x,y);c.rotate(a+rand());c.fillStyle=['#718947','#8a9f5b','#526f38','#abc277'][i%4];c.beginPath();c.ellipse(0,0,4+rand()*5,2+rand()*3,0,0,Math.PI*2);c.fill();c.restore();}const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;const material=new T.MeshStandardMaterial({map:texture,alphaTest:.34,side:T.DoubleSide,roughness:.92,color:0xffffff});const wind={value:0};material.onBeforeCompile=s=>{s.uniforms.forestTime=wind;s.vertexShader='uniform float forestTime;\n'+s.vertexShader;s.vertexShader=s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
++ float phase=instanceMatrix[3].x*.17+instanceMatrix[3].z*.13;
++ float bend=(.045*sin(forestTime*1.25+phase)+.016*sin(forestTime*2.53+phase*.5+position.y))*(position.y+1.1);
++ transformed.x+=bend;
++ transformed.z+=bend*.38;
++`);};material.customProgramCacheKey=()=> 'foliage-wind-v1';return {material,wind};}
+ // Distinct roadside shops: shapes, fascia, mullions and canopies are chosen
+ // for each trade. Detail remains on the facade and clear of the central door.
+ export function decorateShops(T,scene,cube,mat,places){
+diff -ru original/public/game.html game/public/game.html
+--- original/public/game.html	2026-12-29 15:45:30.822270601 +0000
++++ game/public/game.html	2026-12-29 15:54:20.645066891 +0000
+@@ -58,6 +58,6 @@
+       <li><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 21V4m0 0c5-3 9 3 15 0v10c-6 3-10-3-15 0m6-10v10m5-9v10M4 9c5-3 9 3 15 0"/></svg><div><strong>Race &amp; meet friends</strong><span>Time your laps and meet other drivers online.</span></div></li>
+     </ul>
+   </aside>
+-  <small class="entryRelease">MERIDIAN LIFE · V62.0.19 · OFFLINE DESKTOP</small>
++  <small class="entryRelease">MERIDIAN LIFE · V62.0.20 · OFFLINE DESKTOP</small>
+ </div>
+ <div id="hud"><div id="raceCountdown" hidden role="status" aria-live="polite"></div><aside id="dashcamBadge" hidden aria-label="Recording controls"><b id="dashcamClock">REC 00:00</b><button id="dashcamStop" type="button">Stop recording</button></aside><button id="engineStart" hidden>START ENGINE · I</button><div class="location glass"><span class="eyebrow">FREE DRIVE</span><h2>Meridian Coast</h2><div id="worldTime" hidden style="color:#d2e6e9;font-size:12px;margin:2px 0 4px"></div><div id="routeHint">MAP · Choose a destination</div><span id="surface">ASPHALT / CLEAR</span><div id="objective">OPTIONAL · Park in the cyan bay</div></div><div class="mapbox glass"><canvas id="map" width="150" height="150"></canvas><div>MERIDIAN / <span id="distance">0.00 KM</span></div></div><button id="stopGPS" hidden aria-label="Stop GPS navigation">Stop GPS</button><button id="handlock" aria-label="Toggle parking handbrake" aria-pressed="false"><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="18"/><path d="M7 13a30 30 0 0 0 0 38M57 13a30 30 0 0 1 0 38M28 42V22h6a6 6 0 0 1 0 12h-6"/></svg><span id="handlabel">HANDBRAKE</span></button><div id="drift"></div><div class="telemetry"><span id="viewName">CHASE VIEW</span><span id="fps">60 FPS</span></div><a class="credit" href="https://github.com/techbaseml" target="_blank" rel="noopener">by TechBaseML</a><div id="top"><div><div class="brand">ZK <span>DRIVE</span></div><div class="tag">DRIVE • EXPLORE • EXPERIENCE</div></div><div class="actions"><button id="camera" aria-label="Change camera (C), bumper view (B)" title="Change camera (C) · Bumper (B) · Look around by dragging"><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="17" width="36" height="30" rx="5"/><path d="m44 26 13-8v28l-13-8"/></svg></button><button id="cameraReset" hidden title="Reset drag and zoom (0)" aria-label="Reset camera angle">Reset view</button><button id="lights" aria-label="Headlights"><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M32 16C9 16 9 48 32 48V16ZM40 19h17M40 28h17M40 37h17M40 46h17"/></svg></button><button id="horn" aria-label="Horn (H)" title="Horn (H)">HORN</button><button id="pause" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4l.7 2.5 2.3 1.3 2.5-.7 2 3.5-1.9 1.8v2.6l1.9 1.8-2 3.5-2.5-.7-2.3 1.3L14 22h-4l-.7-2.5L7 18.2l-2.5.7-2-3.5 1.9-1.8V11L2.5 9.2l2-3.5L7 6.4l2.3-1.3z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div><div id="message"><h2>OPEN ROAD</h2><p>DRIVE ANYWHERE</p></div><div class="help glass"><b>W / ↑</b> Accelerate &nbsp; <b>S / ↓</b> Brake<br><b>A D / ← →</b> Steer &nbsp; <b>C</b> Camera &nbsp; <b>L</b> Lights<br><b>SPACE</b> Handbrake · <b>ESC</b> Pause · <b>H</b> Horn</div><div class="transmission"><div class="selector" role="group" aria-label="Transmission direction"><button id="selectR" aria-pressed="false">R</button><button id="selectN" aria-pressed="false">N</button><button id="selectD" aria-pressed="true">D</button></div><div id="shiftHint">DRIVE</div></div><div class="speed glass"><svg class="tach" viewBox="0 0 150 150" aria-hidden="true"><path d="M31.16 118.84 A62 62 0 1 1 118.84 118.84" fill="none" stroke="#e6f2fa55" stroke-width="2.5"/><path id="tachFill" pathLength="100" d="M31.16 118.84 A62 62 0 1 1 118.84 118.84" fill="none" stroke="#ffb568" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="0 100"/><path id="tachRedline" pathLength="100" d="M31.16 118.84 A62 62 0 1 1 118.84 118.84" fill="none" stroke="#ff4b46" stroke-width="5" stroke-dasharray="0 80 20 100"/><path d="M33.28 116.72 L37.52 112.48" stroke="#e8f5ff" stroke-width="1.4"/><text x="43.18" y="106.82" text-anchor="middle" dominant-baseline="central" fill="#f4f8ff" font-size="9" font-weight="600">0</text><path d="M27.61 110.15 L30.02 108.36" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M22.97 102.81 L25.61 101.40" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M19.45 94.88 L22.27 93.87" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M17.13 86.51 L23.02 85.34" stroke="#e8f5ff" stroke-width="1.4"/><text x="30.86" y="83.78" text-anchor="middle" dominant-baseline="central" fill="#f4f8ff" font-size="9" font-weight="600">1</text><path d="M16.07 77.89 L19.07 77.75" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M16.28 69.22 L19.27 69.51" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M17.77 60.66 L20.68 61.39" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M20.49 52.42 L26.03 54.72" stroke="#e8f5ff" stroke-width="1.4"/><text x="33.43" y="57.78" text-anchor="middle" dominant-baseline="central" fill="#f4f8ff" font-size="9" font-weight="600">2</text><path d="M24.39 44.67 L26.97 46.21" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M29.39 37.57 L31.71 39.47" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M35.38 31.28 L37.39 33.51" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M42.22 25.94 L45.55 30.93" stroke="#e8f5ff" stroke-width="1.4"/><text x="50.00" y="37.58" text-anchor="middle" dominant-baseline="central" fill="#f4f8ff" font-size="9" font-weight="600">3</text><path d="M49.77 21.66 L51.06 24.38" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M57.87 18.54 L58.74 21.41" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M66.34 16.64 L66.78 19.61" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M75.00 16.00 L75.00 22.00" stroke="#e8f5ff" stroke-width="1.4"/><text x="75.00" y="30.00" text-anchor="middle" dominant-baseline="central" fill="#f4f8ff" font-size="9" font-weight="600">4</text><path d="M83.66 16.64 L83.22 19.61" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M92.13 18.54 L91.26 21.41" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M100.23 21.66 L98.94 24.38" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M107.78 25.94 L104.45 30.93" stroke="#e8f5ff" stroke-width="1.4"/><text x="100.00" y="37.58" text-anchor="middle" dominant-baseline="central" fill="#f4f8ff" font-size="9" font-weight="600">5</text><path d="M114.62 31.28 L112.61 33.51" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M120.61 37.57 L118.29 39.47" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M125.61 44.67 L123.03 46.21" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M129.51 52.42 L123.97 54.72" stroke="#e8f5ff" stroke-width="1.4"/><text x="116.57" y="57.78" text-anchor="middle" dominant-baseline="central" fill="#f4f8ff" font-size="9" font-weight="600">6</text><path d="M132.23 60.66 L129.32 61.39" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M133.72 69.22 L130.73 69.51" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M133.93 77.89 L130.93 77.75" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M132.87 86.51 L126.98 85.34" stroke="#e8f5ff" stroke-width="1.4"/><text x="119.14" y="83.78" text-anchor="middle" dominant-baseline="central" fill="#f4f8ff" font-size="9" font-weight="600">7</text><path d="M130.55 94.88 L127.73 93.87" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M127.03 102.81 L124.39 101.40" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M122.39 110.15 L119.98 108.36" stroke="#e8f5ff75" stroke-width="0.7"/><path d="M116.72 116.72 L112.48 112.48" stroke="#e8f5ff" stroke-width="1.4"/><text x="106.82" y="106.82" text-anchor="middle" dominant-baseline="central" fill="#f4f8ff" font-size="9" font-weight="600">8</text><text x="75" y="45" text-anchor="middle" fill="#c5d1dc" font-size="6.2" font-weight="600">RPM ×1000</text><g id="tachNeedle" transform="rotate(-135 75 75)"><path d="M75 17 L72 35 L78 35 Z" fill="#ff765b" stroke="#ffbc87" stroke-width=".7"/></g></svg><div id="rpm">0 RPM</div><div id="shiftState">ENGINE OFF</div><div class="gear" id="gear">D</div><strong id="speed">0</strong> <small>KM/H</small><div class="meter"><div id="bar"></div></div></div><div class="controls"><div class="steer"><button id="wheelInput" aria-label="Drag steering wheel"><span id="wheel"><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="26"/><circle cx="32" cy="32" r="7"/><path d="M7 26 25 29M39 29 57 26M29 39 27 57M35 39 37 57"/></svg></span></button><button class="control" data-key="left">◀</button><button class="control" data-key="right">▶</button></div></div></div><script type="module" src="./platform-entry.mjs"></script><section id="pausePanel" hidden><div class="settings glass"><div class="eyebrow">ZK DRIVE / CONTROL CENTRE</div><h1>Settings</h1><button id="openDrone">Free Cam · Explore</button> <button id="openPhoto">Photo mode</button><div class="settingGrid"><label id="vehicleDriveModeLabel">Drive mode<select id="vehicleDriveMode" aria-label="Drive mode"><option value="eco">Economy</option><option value="city" selected>City</option><option value="sport">Sport</option></select></label><label>Police fines<select id="policeFines" aria-label="Police fines"><option value="on" selected>ON</option><option value="off">OFF</option></select></label><label>Rear view<select id="rearView"><option>Auto</option><option>On</option><option>Off</option></select></label><label>Graphics<select id="quality"><option>Auto</option><option>Low</option><option>Medium</option><option>High</option><option>Ultra</option></select></label><label>Weather<select id="weather"><option>Clear</option><option>Rain</option><option>Fog</option><option value="Snow">Winter / snow</option></select></label><label hidden style="display:none!important" aria-hidden="true">Lighting<select id="time" tabindex="-1"><option>Automatic</option><option>Morning</option><option>Sunset</option><option>Day</option><option>Night</option></select></label><label>Vehicle sound volume<input id="volume" type="range" min="0" max="1" step=".01"></label><label>Steering sensitivity<input id="sensitivity" type="range" min=".5" max="1.5" step=".1"></label><label>Field of view<input id="fov" type="range" min="55" max="90" step="1"></label></div><details id="wheelSettings" class="wheel-settings"><summary>USB wheel &amp; controller <small>EXPERIMENTAL</small></summary><p data-wheel-status role="status">Connect a controller or wheel to begin.</p><label>Device <select aria-label="Steering device"><option value="auto">Auto detect</option></select></label><label>Wheel dead zone <input data-wheel="deadzone" type="range" min=".02" max=".35" value=".12" step=".01"></label><label>Wheel sensitivity <input data-wheel="sensitivity" type="range" min=".5" max="2" value="1" step=".05"></label><div class="wheel-bindings"><div><button type="button" data-bind="steer">Set Steering</button><output data-bound="steer">Not set</output></div><div><button type="button" data-bind="gas">Set Accelerator</button><output data-bound="gas">Not set</output></div><div><button type="button" data-bind="brake">Set Brake</button><output data-bound="brake">Not set</output></div><div><button type="button" data-bind="hand">Set Handbrake</button><output data-bound="hand">Not set</output></div><div><button type="button" data-bind="horn">Set Horn</button><output data-bound="horn">Not set</output></div></div><button type="button" data-wheel-reset>Restore controller defaults</button><p>Choose a control, release everything, then move that control fully when prompted. Select it again to cancel. Keyboard controls always stay enabled.</p></details><p class="keyguide">W / ↑ Accelerate · S / ↓ Brake<br>A D / ← → Steering · Space Handbrake<br>1 Reverse · 2 Neutral · 3 Drive<br>C Camera · drag mouse to adjust · 0 Reset view · I Start engine · L Lights · H Horn · Esc Settings<br>B Bumper view</p><p class="smallprint">Walking · Shops · Jobs · Homes · Cloud saves<br>Hold steering and accelerator together with the keyboard or controller. Space holds the handbrake for drifting.</p><section id="dashcamPanel" aria-label="Dashcam and replay"><div class="eyebrow">ZK DRIVE / CAPTURE STUDIO</div><h2>Dashcam &amp; Replay</h2><p>Record your actual drive or race. Up to 3 minutes, up to 720p, 24 FPS. Only game image and game sound; no microphone or room voice.</p><label>Camera style<select id="dashcamMode"><option value="manual">Current camera · C to switch</option><option value="cinematic">Cinematic cuts · chase, hood, front, orbit</option></select></label><div class="dashcamActions"><button id="dashcamStart" type="button" class="primary">Start recording</button><a id="dashcamDownload" hidden download>Download video</a></div><p id="dashcamStatus" role="status">Clips stay on this device until reload. Download them to keep them.</p><video id="dashcamReplay" hidden controls playsinline preload="metadata" aria-label="Latest recording"></video></section><button id="tutorialAgain">DRIVING TUTORIAL</button><button id="resume" class="primary">APPLY</button></div></section><script>window.addEventListener('error',e=>{const l=document.getElementById('loading'),p=document.getElementById('play');if(!l||!p||document.body.classList.contains('entered-meridian')||!p.disabled||l.dataset.entryState==='connection-error')return;const scriptFailure=e.target?.tagName==='SCRIPT'&&/\/game\.js(?:[?#]|$)/.test(e.target.src||'');if(!scriptFailure&&!(e instanceof ErrorEvent&&e.message&&e.filename))return;l.dataset.entryState='fatal';l.setAttribute('aria-busy','false');l.textContent='Unable to start 3D. Please reload using a WebGL-capable browser.';},true)</script><section id="tutorial" hidden><div class="tutorialCard glass"><div id="lessonStep" class="eyebrow"></div><div class="lessonWheel"><svg viewBox="0 0 64 64" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="26"/><circle cx="32" cy="32" r="7"/><path d="M7 26 25 29M39 29 57 26M29 39 27 57M35 39 37 57"/></svg></div><h1 id="lessonTitle"></h1><p id="lessonText"></p><div><button id="lessonSkip">SKIP</button><button id="lessonNext" class="primary">NEXT</button></div></div></section><script type="module" src="./desktop-update-ui.mjs"></script></body></html>
+diff -ru original/public/game.js game/public/game.js
+--- original/public/game.js	2026-12-29 15:45:30.822270601 +0000
++++ game/public/game.js	2026-12-29 15:54:20.652955241 +0000
+@@ -94,7 +94,7 @@
+ const scene=new THREE.Scene();const worldImpact=createWorldImpact(THREE,scene,{ground:terrainY,storage:()=>localStorage,resetForest:()=>woodyForest.resetDamage()});const cameraCollision=createCameraCollision(THREE);scene.background=new THREE.Color(0xa6c5d3);scene.fog=new THREE.FogExp2(0xb1c6cb,.0025);
+ let startupRecovery=false;try{startupRecovery=JSON.parse(localStorage.getItem('zk-drive-v2')||'{}').safeGraphics===true}catch{};
+ const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:startupRecovery?'default':'high-performance'});renderer.setPixelRatio(startupRecovery?.5:Math.min(devicePixelRatio,1));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMappingExposure=.95;document.body.prepend(renderer.domElement);
+-const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,1600);const hemi=new THREE.HemisphereLight(0xd8f1ff,0x5b6650,1.7);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff0ce,2.8);sun.position.set(-80,130,-100);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.far=450;sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun,sun.target);const moveStableSun=createStableSun(THREE,sun);
++const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.08,1600);const groundShade=new THREE.Color(0x475366);const hemi=new THREE.HemisphereLight(0xd8f1ff,0x5b6650,1.7);scene.add(hemi);const sun=new THREE.DirectionalLight(0xfff0ce,2.8);sun.position.set(-80,130,-100);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.far=450;sun.shadow.camera.left=-55;sun.shadow.camera.right=55;sun.shadow.camera.top=55;sun.shadow.camera.bottom=-55;scene.add(sun,sun.target);const moveStableSun=createStableSun(THREE,sun);
+ const mat=(color,roughness=.75,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});const grass=mat(0x4e8052),road=mat(0x343b43),line=mat(0xf3e6b0),white=mat(0xe4ebef),dark=mat(0x131920),glass=mat(0x172b3b,.08,.28),red=mat(0xb71c3b,.22,.65),chrome=mat(0xb5c5d1,.18,.8),rubber=mat(0x131519),concrete=mat(0x858e91);
+ function cube(w,h,d,m,x,y,z,group=scene){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.receiveShadow=true;o.castShadow=true;group.add(o);return o}function cylinder(r,h,m,x,y,z,group=scene){let o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,12),m);o.position.set(x,y,z);o.castShadow=true;group.add(o);return o}
+ groundMaterial(THREE,textureLoader,road,'road');setRoadsideApronMaterial(road);groundMaterial(THREE,textureLoader,grass,'ground');
+@@ -287,6 +287,32 @@
+ // Street crossing marks are handled by the shared street-detail instances.
+ const ridges=horizonRidges(THREE,scene);ridges.traverse(o=>{if(o.isMesh)ridgeSurface(o.material)});const coastRidge=ridges?.getObjectByName('continuous-ridge-4');if(coastRidge)coastRidge.visible=false;
+ const skyGeo=new THREE.SphereGeometry(900,32,20);const skyMat=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{top:{value:new THREE.Color(0x769eae)},bottom:{value:new THREE.Color(0xf2d3b1)},sunDir:{value:new THREE.Vector3(1,.1,0)},sunGlow:{value:0},horizonGlow:{value:new THREE.Color(0xffba78)},cloudTime:{value:0},cloudCover:{value:.42},nightMix:{value:0},cloudDetail:{value:1}},vertexShader:skyVertexShader,fragmentShader:skyFragmentShader});const sky=new THREE.Mesh(skyGeo,skyMat);sky.name="time-of-day-sky";scene.add(sky);sky.frustumCulled=false;sky.renderOrder=-1000;
++// Keep a bounded field of drops in world space. Rebase at the eye so
++// driving through rain gives parallax without continually respawning it.
++const rainAnchor=new THREE.Vector3(),rainDelta=new THREE.Vector3();
++let rainTracking=false;
++function fallRain(dt){
++ if(!rain.visible){rainTracking=false;return;}
++ const eye=camera.position;
++ rainDelta.subVectors(eye,rainAnchor);
++ if(!rainTracking||rainDelta.lengthSq()>100)rainDelta.set(0,0,0);
++ rainTracking=true;rainAnchor.copy(eye);rain.position.copy(eye);
++ const wrap=(x,size)=>x-size*Math.floor(x/size);
++ const gust=1.35+.55*Math.sin(elapsed*.63)+.25*Math.sin(elapsed*1.74);
++ const shift=dt>.001?Math.min(1,.012/dt):0;
++ for(let i=0;i<rainPos.length;i+=6){
++  const speed=6.8+((i*47)%113)*.027;
++  const x=wrap(rainPos[i]+gust*dt-rainDelta.x+32.5,65)-32.5;
++  const y=wrap(rainPos[i+1]-speed*dt-rainDelta.y+12,35)-12;
++  const z=wrap(rainPos[i+2]-.44*dt-rainDelta.z+32.5,65)-32.5;
++  rainPos[i]=x;rainPos[i+1]=y;rainPos[i+2]=z;
++  const shutter=.016+i%7*.0013;
++  rainPos[i+3]=x-gust*shutter+rainDelta.x*shift;
++  rainPos[i+4]=y+speed*shutter+rainDelta.y*shift;
++  rainPos[i+5]=z+.44*shutter+rainDelta.z*shift;
++ }
++ rainGeo.attributes.position.needsUpdate=true;
++}
+ const rainGeo=new THREE.BufferGeometry(),rainPos=new Float32Array(1000*6);
+ for(let i=0;i<rainPos.length;i+=6){rainPos[i]=(random()-.5)*65;rainPos[i+1]=random()*30;rainPos[i+2]=(random()-.5)*65;rainPos[i+3]=rainPos[i]-.08;rainPos[i+4]=rainPos[i+1]+.48;rainPos[i+5]=rainPos[i+2]+.025;}
+ rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3).setUsage(THREE.DynamicDrawUsage));
+@@ -350,7 +376,13 @@
+  if(!automatic&&!force&&p.key===currentEnvironment)return;
+  const first=!atmosphere,changed=p.key!==currentEnvironment,enteringNight=p.night&&!configuredNight;
+  atmosphere=p;
+- hemi.intensity=p.zenith;sun.intensity=p.sun;sun.color.setHex(p.sunColor);
++ // Overcast skies diffuse direct light. Preserve the readable road at night.
++ const cover=p.fog?.85:p.wet?.74:p.snow?.57:0;
++ const dark=p.nightMix??Number(p.night);
++ hemi.color.setHex(0xc3dfff).lerp(sun.color.setHex(p.sunColor),.16+cover*.34);
++ hemi.groundColor.setHex(0x827664).lerp(groundShade,dark);
++ hemi.intensity=p.zenith*(1+.15*cover);
++ sun.intensity=p.sun*(1-cover);
+  // Exposure is smoothed by animate() (cockpit glare/eye adaptation); resetting
+  // it periodically to baseline causes a visible sawtooth blink.
+  if(first)renderer.toneMappingExposure=p.exposure;
+@@ -359,7 +391,11 @@
+  skyMat.uniforms.horizonGlow.value.setHex(p.sunColor);
+  skyMat.uniforms.sunGlow.value=p.sunDisc??(p.night?0:p.fog?.08:p.wet?.22:1);
+  skyMat.uniforms.cloudCover.value=p.fog?.82:p.wet?.87:p.snow?.78:.45;skyMat.uniforms.nightMix.value=p.nightMix??Number(p.night);
+- scene.fog.color.setHex(p.bottom);scene.fog.density=p.fogDensity;
++ scene.fog.color.setHex(p.bottom);
++ scene.fog.density=Math.max(p.fogDensity,1.31/camera.far);
++ const waterLight=landscape.waterOptics.uniforms;
++ waterLight.lightDir.value.copy(skyMat.uniforms.sunDir.value);
++ waterLight.lightColor.value.copy(sun.color).multiplyScalar(skyMat.uniforms.sunGlow.value);
+  if(visualOnly)return; // expensive environment/fixture updates remain throttled
+  currentEnvironment=p.key;configuredNight=p.night;
+  roadWetness??=p.wet?1:0;rain.visible=p.wet;
+@@ -370,6 +406,9 @@
+   sky.visible=!photoSky;scene.background=photoSky?reflection.dayTexture:scene.fog.color;
+  }
+  townLight.configure(p);
++ const occupancy=p.nightMix??Number(p.night),evening=p.sunsetMix??Number(p.sunset);
++ windowWarm.emissiveIntensity=.46*occupancy+.075*evening;
++ windowSoft.emissiveIntensity=.17*occupancy+.025*evening;
+  if(shopLights)shopLights.configure(p);else setShopLightingProfile(p);
+  if(force||changed)renderer.shadowMap.needsUpdate=true;
+  if(p.night&&!lightsOn&&(enteringNight||changed||!automatic))setLights(true);
+@@ -447,17 +486,20 @@
+   const jump=camera.position.distanceToSquared(drivePivot)>Math.max(18,offset.length()*3)**2;
+   const snap=jump||lastCam!==driveView||camera.userData.vehicleId!==vehicleId||driveView===1||driveView===2;
+   camera.userData.vehicleId=vehicleId;
+-  camera.position.lerp(desired,snap?1:1-Math.exp(-6*dt));
++  // Shorten the response time at speed so the camera does not fall
++  // ten metres behind the vehicle or overtake it when reversing.
++  const response=6+Math.abs(s.v)*(s.v<0?.86:.38);
++  camera.position.lerp(desired,snap?1:1-Math.exp(-response*dt));
+   // Smoothing can itself cross a corner while a car turns. Never display an
+   // interpolated camera on the wrong side of that wall, even for one frame.
+   if(!snap){cameraCollision.constrain(drivePivot,camera.position,external?.33:.25);if(external)constrainTrafficCamera(drivePivot,camera.position,traffic);}
+-  camLook.lerp(camTarget,snap?1:1-Math.exp(-8*dt));camera.lookAt(camLook);lastCam=driveView;
++  camLook.lerp(camTarget,snap?1:1-Math.exp(-(response+2)*dt));camera.lookAt(camLook);lastCam=driveView;
+  }life?.walkCamera(dt);
+  const ferryFocus=life?.ferryFocus;if(ferryFocus){const f=ferryFocus;if(f.blend>=1)camera.position.set(f.cameraX,f.cameraY,f.cameraZ);else camera.position.lerp(new THREE.Vector3(f.cameraX,f.cameraY,f.cameraZ),Math.max(.08,f.blend));camera.lookAt(f.x,f.y,f.z);}
+  playerShadow.root.visible=car.visible&&!life?.walking&&!s.water?.deep;
+  if(playerShadow.root.visible){
+   const dims=life?.chassis||life?.vehicleSpec;const raised=roadSegments.some(p=>Math.abs(p.x-s.x)<6&&Math.abs(p.z-s.z)<6&&Math.hypot(p.x-s.x,p.z-s.z)<6);
+-  playerShadow.set({x:s.x,y:(terrainY(s.x,s.z)||0)+(raised?.059:.004),z:s.z},s.yaw,dims?.width||1.65,dims?.length||3.5);
++  playerShadow.set({x:s.x,y:(s.terrain?.y??terrainY(s.x,s.z)??0)+(raised?.059:.004),z:s.z},s.yaw,dims?.width||1.65,dims?.length||3.5,s.terrain);
+  }
+  const authoredFov=driveView===1&&!life?.walking?Math.max(camera.aspect<.55?74:68,Number(prefs.fov)):driveView===0&&!life?.walking?chaseLens(Number(prefs.fov),s.v):Number(prefs.fov);
+  const fov=THREE.MathUtils.clamp(authoredFov*cameraAdjust.lens(driveView),42,106);if(Math.abs(camera.fov-fov)>.08){camera.fov+=(fov-camera.fov)*(1-Math.exp(-dt*4));camera.updateProjectionMatrix();}
+@@ -466,13 +508,13 @@
+  shadowRange.tick(s.x,terrainY(s.x,s.z)||0,s.z,atmosphere.vector);
+  const lightDir=new THREE.Vector3(...atmosphere.vector).normalize();
+  const glare=Math.max(0,camera.getWorldDirection(new THREE.Vector3()).dot(lightDir))**6;
+- const evTarget=atmosphere.exposure*(driveView===1?1.13:1)*(1-.18*glare);
++ const evTarget=atmosphere.exposure*(driveView===1?1.13:1)*(1-.18*glare*skyMat.uniforms.sunGlow.value);
+  renderer.toneMappingExposure+=(evTarget-renderer.toneMappingExposure)*(1-Math.exp(-2.4*dt));
+  westCoast(s.x,s.z,elapsed,graphics.name);
+  scenicWorld.update(s.x,s.z,elapsed,graphics.name);outdoorNight.tick(elapsed,s.x,s.z,atmosphere,graphics.name);woodyForest.contact.light(atmosphere.nightMix??Number(atmosphere.night));if(!paused){woodyForest.tick(dt,dayCycle.total);if(started)worldImpact.tick(dt,{totalHour:dayCycle.total,accountId:life?.worldImpactAccount,car:life?.worldImpactCar,obstacles,damage:(id,event)=>life?.applyCoconutImpact(id,event)});}
+  const shadowX=life?.ferryFocus?.x??s.x,shadowZ=life?.ferryFocus?.z??s.z;moveStableSun(shadowX,terrainY(shadowX,shadowZ)||0,shadowZ,atmosphere.vector);
+  roadWetness=surfaceWetness(roadWetness,atmosphere.wet,dt);
+- for(const surface of [road,shoreTarmac]){surface.userData.zkWetness.value=roadWetness;surface.envMapIntensity=atmosphere.reflection*(.88+.18*roadWetness);}sky.position.copy(camera.position);skyMat.uniforms.cloudTime.value=elapsed;skyMat.uniforms.cloudDetail.value=(graphics.name==="High"||graphics.name==="Ultra")&&!prefs.safeGraphics?1:0;rain.position.copy(camera.position);if(rain.visible){for(let i=0;i<rainPos.length;i+=6){rainPos[i]+=.9*dt;rainPos[i+1]-=dt*19;if(rainPos[i+1]<-camera.position.y)rainPos[i+1]=30;if(rainPos[i]>33)rainPos[i]=-33;rainPos[i+3]=rainPos[i]-.08;rainPos[i+4]=rainPos[i+1]+.48;rainPos[i+5]=rainPos[i+2]+.025;}rainGeo.attributes.position.needsUpdate=true;}
++ for(const surface of [road,shoreTarmac]){surface.userData.zkWetness.value=roadWetness;surface.envMapIntensity=atmosphere.reflection*(.88+.18*roadWetness);}sky.position.copy(camera.position);skyMat.uniforms.cloudTime.value=elapsed;skyMat.uniforms.cloudDetail.value=(graphics.name==="High"||graphics.name==="Ultra")&&!prefs.safeGraphics?1:0;fallRain(dt);
+  if(frames%graphics.shadowEvery===0)renderer.shadowMap.needsUpdate=true;navigationLine.visible=false;routeArrows.forEach(a=>a.visible=false);if(!life?.destination)$('routeHint').textContent='MAP · Choose a destination';soundscape?.(s,traffic,started&&!paused?Number(prefs.volume):0,driveView===1,atmosphere.wet,life?.walking,life?.vehicleSpec,elapsed,ignition.running);
+  keralaPlants?.tick?.(elapsed,atmosphere.wet);
+  // A fresh road capture and a car cubemap face should not compete this frame.
+@@ -487,11 +529,27 @@
+ if(!startupRecovery)new RGBELoader(assetManager).load('./assets/sky.hdr',tex=>{reflection.setDayTexture(tex);applyAtmosphere(true);});
+ // Low-rise town: shopfronts, recessed windows, gabled roofs and planted verges.
+ function sign(text,w=3.6,h=.65,bg='#223b3b',fg='#e6e4ca'){const c=document.createElement('canvas');c.width=512;c.height=96;const ctx=c.getContext('2d');ctx.fillStyle=bg;ctx.fillRect(0,0,512,96);ctx.fillStyle=fg;ctx.font='bold 38px sans-serif';ctx.textAlign='center';ctx.fillText(text,256,61,490);const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tex,roughness:.8}));}
+-const stone=mat(0xb5ad94),tile=facadeMaterial(THREE,document,0x4a4b49,'roof'),plasters=[0xd4cdbc,0xc4c9bf,0xc4b191,0xb7c5bb].map(c=>facadeMaterial(THREE,document,c));const windowTown=new THREE.MeshStandardMaterial({color:0x486474,metalness:.5,roughness:.19});
+-for(let side of [-1,1])for(let i=0;i<15;i++){const z=38-i*22;if(reserveDeveloperHouse(side*25,z)||nearRoadHotel(side*25,z,7)||reserveCity(side*25,z)||Math.abs(z+260)<24||(side<0&&z>-112&&z<-30)||(side>0&&Math.abs(z+80)<24))continue;const x=side*(25+(i%3)*2),w=9+i%3*2,d=10,h=i%4===0?10:6.5;if(foodRowDetailed(z)){buildFoodRowHouse(THREE,scene,document,{x,z,w,d,h,i,side},sign);obstacles.push({x,z,w:d,d:w});continue;}const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=side>0?Math.PI/2:-Math.PI/2;scene.add(g);const plaster=plasters[i%plasters.length];cube(w,h,d,plaster,0,h/2,0,g);cube(w+.2,.45,d+.2,stone,0,.3,0,g);obstacles.push({x,z,w:d,d:w});
++const stone=mat(0xb5ad94),tile=facadeMaterial(THREE,document,0x4a4b49,'roof'),plasters=[0xd4cdbc,0xc4c9bf,0xc4b191,0xb7c5bb].map(c=>facadeMaterial(THREE,document,c));const windowTown=new THREE.MeshStandardMaterial({color:0x263840,metalness:.25,roughness:.17});
++const windowWarm=windowTown.clone();windowWarm.emissive.setHex(0xffbf80);
++const windowSoft=windowTown.clone();windowSoft.emissive.setHex(0xffddac);
++for(let side of [-1,1])for(let i=0;i<15;i++){const z=38-i*22;if(reserveDeveloperHouse(side*25,z)||nearRoadHotel(side*25,z,7)||reserveCity(side*25,z)||Math.abs(z+260)<24||(side<0&&z>-112&&z<-30)||(side>0&&Math.abs(z+80)<24))continue;const x=side*(25+(i%3)*2),w=9+i%3*2,d=10,h=i%4===0?10:6.5;if(foodRowDetailed(z)){buildFoodRowHouse(THREE,scene,document,{x,z,w,d,h,i,side},sign);obstacles.push({x,z,w:d,d:w});continue;}const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=-side*Math.PI/2;scene.add(g);const plaster=plasters[i%plasters.length];cube(w,h,d,plaster,0,h/2,0,g);cube(w+.2,.45,d+.2,stone,0,.3,0,g);obstacles.push({x,z,w:d,d:w});
+ // Gabled roof is a solid prism with eaves.
+-const roofGeo=new THREE.BufferGeometry();roofGeo.setAttribute('position',new THREE.Float32BufferAttribute([-w/2-.4,h,-d/2-.4,w/2+.4,h,-d/2-.4,0,h+2,-d/2-.4,-w/2-.4,h,d/2+.4,w/2+.4,h,d/2+.4,0,h+2,d/2+.4],3));roofGeo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,.5,0,0,1,1,1,.5,1],2));roofGeo.setIndex([0,2,1,3,4,5,0,3,5,0,5,2,2,5,4,2,4,1]);roofGeo.computeVertexNormals();const r=new THREE.Mesh(roofGeo,tile);r.castShadow=true;g.add(r);cube(.55,2,.7,stone,w*.28,h+1.3,1,g);
+-for(let level=0;level<(h>8?3:2);level++)for(let j=-1;j<=1;j++){const xx=j*w*.29,yy=1.7+level*2.8;cube(1.65,1.95,.12,stone,xx,yy,d/2+.02,g);cube(1.4,1.7,.14,windowTown,xx,yy,d/2+.1,g);cube(.06,1.75,.17,white,xx,yy,d/2+.18,g);cube(1.45,.06,.17,white,xx,yy,d/2+.18,g);cube(1.9,.13,.45,stone,xx,yy-1,d/2+.2,g);}
++const roofGeo=new THREE.BufferGeometry();roofGeo.setAttribute('position',new THREE.Float32BufferAttribute([-w/2-.4,h,-d/2-.4,w/2+.4,h,-d/2-.4,0,h+2,-d/2-.4,-w/2-.4,h,d/2+.4,w/2+.4,h,d/2+.4,0,h+2,d/2+.4],3));roofGeo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,.5,0,0,1,1,1,.5,1],2));roofGeo.setIndex([0,2,1,3,4,5,0,3,5,0,5,2,2,5,4,2,4,1]);roofGeo.computeVertexNormals();const roofFaces=roofGeo.toNonIndexed();
++roofFaces.computeVertexNormals();
++const r=new THREE.Mesh(roofFaces,tile);r.castShadow=true;r.receiveShadow=true;g.add(r);cube(.55,2,.7,stone,w*.28,h+1.3,1,g);
++// The side elevations face the driver well before the storefront comes into view.
++for(const edge of [-1,1]){
++ cube(.15,h-.45,.14,stone,edge*(w/2-.13),h/2+.23,d/2+.03,g);
++ cube(.18,.21,d+.79,stone,edge*(w/2+.31),h-.08,0,g);
++ for(let level=0;level<(h>8?3:2);level++)for(const bay of [-1,1]){
++  const y=1.77+2.8*level, z=bay*d*.245;
++  cube(.10,1.68,1.58,stone,edge*w/2,y,z,g);
++  cube(.05,1.47,1.38,(i+level+bay+edge)%3?windowTown:windowSoft,edge*(w/2+.068),y,z,g);
++  cube(.08,1.51,.063,trim,edge*(w/2+.096),y,z,g);
++  cube(.46,.105,1.91,stone,edge*(w/2+.16),y+.9,z,g);
++ }
++}
++for(let level=0;level<(h>8?3:2);level++)for(let j=-1;j<=1;j++){if(level===0&&j===0)continue;const xx=j*w*.29,yy=1.7+level*2.8;cube(1.65,1.95,.12,stone,xx,yy,d/2+.02,g);cube(1.4,1.7,.14,(i+level+j)%3===0?windowWarm:level===1&&j===0?windowSoft:windowTown,xx,yy,d/2+.1,g);cube(.06,1.75,.17,white,xx,yy,d/2+.18,g);cube(1.45,.06,.17,white,xx,yy,d/2+.18,g);cube(1.9,.13,.45,stone,xx,yy-1,d/2+.2,g);}
+ if(i%3===0){const board=sign(['MERIDIAN CAFE','COASTAL MOTORS','NORTH MARKET','ZK AUTO WORKS','HARBOR HOUSE'][i/3%5],w-1,.8);board.position.set(0,3.1,d/2+.3);g.add(board);const canopy=cube(w-.8,.13,1.8,mat(i%2?0x39534c:0x9d654c),0,2.6,d/2+.8,g);canopy.rotation.x=.12;cube(1.3,2.2,.15,trim,0,1.2,d/2+.2,g);}else{cube(1.2,2.3,.16,mat(0x4c5c51),0,1.2,d/2+.2,g);}
+ }
+ const route=createConnectorCurve();const routeSamples=route.getPoints(180);const roadSegments=[];const ribbonVertices=[],ribbonUV=[],ribbonIndices=[];for(let i=0;i<routeSamples.length;i++){const p=routeSamples[i],t=route.getTangent(i/180),n=new THREE.Vector3(-t.z,0,t.x);for(let sign of [-1,1]){const q=p.clone().addScaledVector(n,sign*6);ribbonVertices.push(q.x,q.y,q.z);ribbonUV.push(sign>0?1:0,i/4);}if(i<180){const a=i*2;ribbonIndices.push(a,a+1,a+2,a+1,a+3,a+2);roadSegments.push({x:p.x,z:p.z});}if(i%4===0){const marking=cube(.13,.015,2.8,line,p.x,.105,p.z);marking.rotation.y=Math.atan2(t.x,t.z);}}
+diff -ru original/public/local-light.mjs game/public/local-light.mjs
+--- original/public/local-light.mjs	2026-12-29 15:45:30.830270529 +0000
++++ game/public/local-light.mjs	2026-12-29 15:54:20.649240049 +0000
+@@ -102,7 +102,7 @@
+  let lastCapture=-Infinity,lastProjection=null;
+  const waterline=.045;
+  const plane=new T.Plane(),clip=new T.Vector4(),q=new T.Vector4();
+- const map={value:null},matrix={value:new T.Matrix4()},enable={value:0},time={value:0};
++ const map={value:null},matrix={value:new T.Matrix4()},enable={value:0},time={value:0},falling={value:0};
+  let target,failed=false;
+  renderer.domElement?.addEventListener?.("webglcontextlost",()=>{enable.value=0;map.value=null;target?.dispose();target=null;});
+  renderer.domElement?.addEventListener?.("webglcontextrestored",()=>{failed=false;});
+@@ -110,8 +110,8 @@
+   const old=m.onBeforeCompile;
+   m.onBeforeCompile=function(s,...args){
+    old.call(this,s,...args);
+-   Object.assign(s.uniforms,{zkMirrorMap:map,zkMirrorVP:matrix,zkMirrorOn:enable,zkRainTime:time});
+-   s.fragmentShader='uniform sampler2D zkMirrorMap; uniform mat4 zkMirrorVP; uniform float zkMirrorOn,zkRainTime;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
++   Object.assign(s.uniforms,{zkMirrorMap:map,zkMirrorVP:matrix,zkMirrorOn:enable,zkRainTime:time,zkFalling:falling});
++   s.fragmentShader='uniform sampler2D zkMirrorMap; uniform mat4 zkMirrorVP; uniform float zkMirrorOn,zkRainTime,zkFalling;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+     if(zkMirrorOn>.5 && zkFilm>.025 && abs(zkSurface.y)<.22){
+      vec4 proj=zkMirrorVP*vec4(zkSurface,1.);
+      vec2 uvMirror=.5+.5*proj.xy/max(proj.w,.001);
+@@ -122,7 +122,7 @@
+       vec2 ripple=fract(grid)-.5;
+       float phase=fract(zkRainTime*1.61+jitter);
+       float ring=sin((length(ripple)-phase*.5)*49.)*(1.-phase)*(1.-smoothstep(.26,.48,length(ripple)));
+-      vec2 distortion=vec2(zkGrit-.28,.38-zkGrit)*.009+.012*ring*ripple*zkPools;
++      vec2 distortion=vec2(zkGrit-.11,.11-zkGrit)*.009+.012*ring*ripple*zkPools*zkFalling;
+       vec3 mirrorColor=texture2D(zkMirrorMap,uvMirror+distortion).rgb;
+       float fade=(1.-smoothstep(.41,.5,border))*(1.-smoothstep(30.,80.,proj.w));
+       float glancing=1.-clamp(dot(normalize(vViewPosition),normal),0.,1.);
+@@ -134,7 +134,7 @@
+   m.customProgramCacheKey=()=> 'street-puddles-v1';
+  }
+  return function reflect(camera,frame,tier,wet,elapsed,raining){
+-  enable.value=0;if(raining)time.value=elapsed;
++  enable.value=0;falling.value=raining?1:0;if(raining)time.value=elapsed;
+   if(failed||!renderer.isWebGLRenderer||tier!=='Ultra'||wet<.035||camera.position.y<.22||renderer.capabilities.maxTextures<16){
+    // Never resurrect an old image after graphics/weather eligibility changes.
+    map.value=null;return false;
+@@ -145,7 +145,10 @@
+   const reusable=map.value&&lastProjection===projection&&moved<2.25&&!turned;
+   if(reusable&&frame-lastCapture<4){enable.value=1;return false;}
+   // Leave intervening time for car paint even during fast movement or a cut.
+-  if(frame-lastCapture<2)return false;
++  if(frame-lastCapture<2){
++   if(map.value&&lastProjection===projection&&moved<16&&dir.dot(lastFacing)>.96)enable.value=1;
++   return false;
++  }
+   const previous=renderer.getRenderTarget(),shadow=renderer.shadowMap.needsUpdate;
+   const previousFace=renderer.getActiveCubeFace?.()??0,previousLevel=renderer.getActiveMipmapLevel?.()??0;
+   try{
+diff -ru original/public/physics.mjs game/public/physics.mjs
+--- original/public/physics.mjs	2026-12-29 15:45:30.830270529 +0000
++++ game/public/physics.mjs	2026-12-29 15:49:44.821213445 +0000
+@@ -1,7 +1,7 @@
+ import {manualFrame,advanceManualShift} from './transmission.mjs';
+ // SI units. Single-track steering with surface-dependent tyre force limits.
+ export const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+-export function createState(){return {x:-4.3,z:30,v:0,yaw:0,steer:0,roll:0,pitch:0,heave:0,heaveV:0,distance:0,impact:0,collisionEvent:0,impactCooldown:0,selector:'D',gear:1,rpm:0,parkingBrake:false,lug:0,overrev:0,throttle:0,shiftTimer:0,lateral:0,yawRate:0,slip:0,overturned:false,overturnSide:0,flipAngle:0,flipTime:0,tipClock:0};}
++export function createState(){return {x:-4.3,z:30,v:0,yaw:0,steer:0,roll:0,rollV:0,pitch:0,pitchV:0,heave:0,heaveV:0,distance:0,impact:0,collisionEvent:0,impactCooldown:0,selector:'D',gear:1,rpm:0,parkingBrake:false,lug:0,overrev:0,throttle:0,shiftTimer:0,lateral:0,yawRate:0,slip:0,overturned:false,overturnSide:0,flipAngle:0,flipTime:0,tipClock:0};}
+ // Signed distance lets a car already intersecting a collider move out of it.
+ export function obstacleClearance(x,z,o){const dx=Math.abs(x-o.x)-o.w/2,dz=Math.abs(z-o.z)-o.d/2;return Math.hypot(Math.max(0,dx),Math.max(0,dz))+Math.min(0,Math.max(dx,dz))-1.65;}
+ // The bumpers and sides follow the current model dimensions; chamfering the
+@@ -47,6 +47,7 @@
+ export function garageCollisionBody(pose,dimensions){const g=dimensions?.garageEnvelope||dimensions||{};return {x:pose.x,z:pose.z,yaw:pose.yaw||0,w:(g.width||2.02)+.16,d:(g.length||4.62)+.16,offsetX:g.offsetX||0,offsetZ:g.offsetZ||0,chamfer:false};}
+ export function startOverturn(s,side){
+  if(s.overturned)return;
++ s.rollV=s.pitchV=s.heaveV=0;
+  s.overturned=true;s.overturnSide=side<0?-1:1;s.flipTime=0;s.flipAngle=0;
+  s.v=0;s.lateral=0;s.steer=0;s.yawRate=0;s.throttle=0;s.slip=0;
+ }
+@@ -98,31 +99,68 @@
+  // at speed coasts through the old velocity; it never snaps the car to a cap.
+  const softLimit=driveProfile&&maxSpeed>10;
+  if(softLimit&&direction>0)acc*=clamp((maxSpeed-oldV)/Math.max(1.25,maxSpeed*.022),0,1);
+- if(Math.abs(s.v)>.01)acc-=Math.sign(s.v)*(.22+drag*s.v*s.v+(road?0:1.1*Math.min(1,Math.abs(s.v)/3)));
+- if(braking||handGrip>.001){const resistance=.22+drag*s.v*s.v+(road?0:1.1*Math.min(1,Math.abs(s.v)/3));const stopping=(resistance+Math.max(grip*1.24*footGrip,grip*.86*handGrip))*dt;s.v=Math.sign(s.v)*Math.max(0,Math.abs(s.v)-stopping);acc=0;}
+- else acc=clamp(acc,-grip,grip);
+- const slopeForce=9.81*Math.sin(clamp(grade,-.77,.77));
++ // Allocate a shared friction ellipse. At full lock leave some lateral
++ // authority under braking, but reduce the force available to slow the car.
++ const speed=Math.abs(oldV),input=Number.isFinite(k.steering)?clamp(k.steering,-1,1):(Number(!!k.left)-Number(!!k.right));
++ const steerTarget=clamp(input*.55*sensitivity/(1+speed*.045),-.72,.72);
++ s.steer+=(steerTarget-s.steer)*(1-Math.exp(-7*dt));
++ const curvature=Math.tan(s.steer)/(wheelbase+.0014*speed*speed);
++ const demand=curvature*speed*speed/Math.max(.01,grip);
++ const rearOffset=wheelbase*.52;
++ const slipDemand=(s.lateral+rearOffset*s.yawRate)*10/Math.max(1,speed);
++ const turnShare=Math.max(Math.abs(demand)/Math.hypot(1,demand),Math.abs(slipDemand)/Math.hypot(1,slipDemand));
++ // Closed-throttle drag is stronger in low gear. Release it at idle,
++ // during shifts, in neutral and when the car rolls against the gear.
++ if(engineEnabled&&direction*oldV>0&&s.shiftTimer===0){
++  const overrun=clamp((Math.min(s.rpm,targetRPM)-1100)/5000,0,1)*(1-s.throttle);
++  acc-=direction*overrun*(direction<0?1.2:1.45/Math.sqrt(s.gear));
++ }
++ const stopping=braking||handGrip>.001;
++ const brakeDemand=Math.max(1.24*footGrip,.86*handGrip);
++ const longLimit=grip*Math.sqrt(1-((stopping?.68:.59)*turnShare)**2);
++ const drive=stopping?0:clamp(acc,-longLimit,longLimit);
++ const brakes=brakeDemand*longLimit;
++ const longUse=Math.max(Math.abs(drive),brakes/1.24)/Math.max(.01,grip);
++ const sideLimit=grip*Math.sqrt(Math.max(0,1-longUse*longUse));
++
++ // Gravity acts even while braking. Rolling resistance and brakes oppose
++ // the resulting motion, including rollback, and hold a stationary car.
++ const gravity=9.81*Math.sin(clamp(grade,-.77,.77));
++ const resistance=.22+drag*speed*speed+(road?0:1.1*Math.min(1,speed/3));
++ const freeV=oldV+(drive-gravity)*dt;
+  const speedCeiling=softLimit?Math.max(maxSpeed,oldV):maxSpeed;
+  const rollbackCap=grade>.06&&(!throttleInput||s.selector!=='R')?18:8.5;
+- s.v=clamp(s.v+acc*dt,-rollbackCap,speedCeiling);if(!throttleInput&&oldV*s.v<0)s.v=0;
+- // Gravity acts along the road tangent, independent of gear or a stalled motor.
+- // Use the same static tyre grip as the current braking system.
+- if(Math.abs(slopeForce)>.05){
+-  const resist=Math.abs(s.v)<.02?(road?.20:.30):0;
+-  const gradeFoot=typeof footGrip==='number'?footGrip:brakeInput*clamp(brakeScale,0,1);
+-  const gradeHand=typeof handGrip==='number'?handGrip:Number(!!k.hand);
+-  const hold=grip*Math.max(gradeFoot*1.24,gradeHand*.86);
+-  const downhill=-Math.sign(slopeForce)*Math.max(0,Math.abs(slopeForce)-hold-resist);
+-  s.v=clamp(s.v+downhill*dt,-rollbackCap,speedCeiling);
+- }
+- const input=Number.isFinite(k.steering)?clamp(k.steering,-1,1):(Number(!!k.left)-Number(!!k.right));const steerTarget=input*.55*sensitivity/(1+Math.abs(s.v)*.045);
+- s.steer+=(steerTarget-s.steer)*(1-Math.exp(-7*dt));
+- const driftFactor=Math.abs(s.v)>5?1+.9*handGrip:1;
+- const lateralBudget=grip*(braking?1-.32*footGrip:Math.sqrt(1-.65*Math.min(1,Math.abs(acc)/grip)**2));
+- const yawLimit=lateralBudget*driftFactor/Math.max(2,Math.abs(s.v));
+- const targetYaw=clamp(Math.tan(s.steer)*s.v/wheelbase*driftFactor,-yawLimit,yawLimit);s.yawRate+=(targetYaw-s.yawRate)*(1-Math.exp(-(7-4*handGrip)*dt));const yawRate=s.yawRate;
+- if(handGrip>0&&Math.abs(s.v)>5)s.lateral+=s.v*yawRate*dt*handGrip; s.lateral*=Math.exp(-(8-6.9*handGrip)*(wet?.8:1)*dt);if(Math.abs(s.v)<.2)s.lateral*=Math.exp(-14*dt);s.slip=Math.atan2(s.lateral,Math.max(1,Math.abs(s.v)));
+- s.yaw+=yawRate*dt;const px=s.x,pz=s.z;s.x+=(-Math.sin(s.yaw)*s.v+Math.cos(s.yaw)*s.lateral)*dt;s.z+=(-Math.cos(s.yaw)*s.v-Math.sin(s.yaw)*s.lateral)*dt;
++ s.v=clamp(Math.sign(freeV)*Math.max(0,Math.abs(freeV)-(resistance+brakes)*dt),-rollbackCap,speedCeiling);
++
++ // Yaw follows the steering geometry at parking speed. As tyres saturate,
++ // extra lock produces less turn. Locking the rear lets the nose rotate.
++ const drift=handGrip*clamp((speed-3)/4,0,1);
++ const limit=.96*sideLimit/Math.max(1,speed);
++ const targetYaw=limit*(1+.9*drift)*Math.tanh(curvature*s.v/Math.max(.0001,limit));
++ const priorYawRate=s.yawRate;
++ s.yawRate+=(targetYaw-s.yawRate)*(1-Math.exp(-(9-5*drift)*dt));
++ if(Math.abs(s.v)<.2)s.yawRate*=Math.abs(s.v)/.2;
++ const yawRate=s.yawRate,angle=.5*(priorYawRate+yawRate)*dt;
++ // Rotate the existing velocity into the new body frame before applying
++ // tyre forces. A skid trades forward speed for sideways motion.
++ const cos=Math.cos(angle),sin=Math.sin(angle),side=s.lateral;
++ const rearSide=side+rearOffset*priorYawRate;
++ const rearSlip=rearSide*cos+s.v*sin;
++ const rotated=s.v*cos-rearSide*sin;
++ s.v=clamp(stopping&&rotated*s.v<=0?0:rotated,-rollbackCap,speedCeiling);
++ // The rear axle trails the centre. Measure slip there so normal parking
++ // turns don't trigger the skid effects, sounds or accelerated tyre wear.
++ const sideCapacity=sideLimit*(1-.58*drift);
++ const stiffness=(1-.65*drift)*(1-.25*film)*Math.min(29,145*clamp(grip/9,.35,1.2)/Math.max(1,speed));
++ const cornerForce=sideCapacity*Math.tanh(stiffness*rearSlip/Math.max(.001,sideCapacity));
++ s.lateral=rearSlip-cornerForce*dt-rearOffset*yawRate;
++ if(Math.abs(s.v)<.2&&Math.abs(s.lateral)<.2)s.lateral*=Math.exp(-18*dt);
++ s.slip=Math.atan2(s.lateral+rearOffset*yawRate,Math.max(1,Math.abs(s.v)));
++ const midYaw=oldYaw+angle*.5,forward=(oldV+s.v)*.5,right=(side+s.lateral)*.5;
++ s.yaw+=angle;
++ const px=s.x,pz=s.z;
++ s.x+=(-Math.sin(midYaw)*forward+Math.cos(midYaw)*right)*dt;
++ s.z+=(-Math.cos(midYaw)*forward-Math.sin(midYaw)*right)*dt;
+  s.impact=Math.max(0,s.impact-dt);s.impactCooldown=Math.max(0,s.impactCooldown-dt);
+  // A cheap bounding-radius rejection keeps thousands of roadside colliders
+  // out of the narrow phase. Resolve only the first obstacle hit per 120 Hz step.
+@@ -224,8 +262,27 @@
+   if(s.tipClock>.18)startOverturn(s,Math.sign(demand));
+  }
+  if(worldAllowed){if(!worldAllowed({x:s.x,z:s.z})){s.x=px;s.z=pz;s.v=0;s.lateral=0;s.yawRate=0;}}else if(Math.abs(s.x)>840||Math.abs(s.z)>840){s.x=clamp(s.x,-840,840);s.z=clamp(s.z,-840,840);s.v=0;}
+- s.distance+=Math.abs(s.v)*dt;s.roll+=(-yawRate*s.v*.009*(suspension?.roll??1)-s.roll)*(1-Math.exp(-6*dt*(suspension?.damping??1)));s.pitch+=(clamp((s.v-oldV)/Math.max(dt,.001),-13,8)*.004*(suspension?.pitch??1)-s.pitch)*(1-Math.exp(-7*dt*(suspension?.damping??1)));
+- const surface=(road?.002:.025*(suspension?.roughTravel??1))*Math.sin(s.distance*(road?1.8:3.1))*Math.min(1,Math.abs(s.v)/5);s.heaveV+=((surface-s.heave)*90*(road?(suspension?.roadSpring??1):(suspension?.roughSpring??1))-s.heaveV*11*(suspension?.damping??1))*dt;s.heave+=s.heaveV*dt;return s;
++ s.distance+=Math.min(Math.hypot(forward,right)*dt,Math.hypot(s.x-px,s.z-pz));
++ // Sprung body motion follows tyre load. A compact low car leans less
++ // than a tall one. The existing suspension presets adjust travel and decay.
++ const damping=suspension?.damping??1;
++ const height=clamp((vehicle?.height||1.5)/1.5,.72,1.36);
++ const lean=-cornerForce*.009*height*(suspension?.roll??1);
++ const pitch=clamp((s.v-oldV)/Math.max(dt,.001)+gravity,-13,8)*.004*height*(suspension?.pitch??1);
++ const travel=(road?.002:.025*(suspension?.roughTravel??1))*Math.min(1,Math.abs(s.v)/5);
++ // Sample the same uneven surface under each axle, including in reverse.
++ const dx=Math.sin(s.yaw)*wheelbase*.5,dz=Math.cos(s.yaw)*wheelbase*.5;
++ const front=travel*undulation(s.x-dx,s.z-dz),rear=travel*undulation(s.x+dx,s.z+dz);
++ const spring=road?(suspension?.roadSpring??1):(suspension?.roughSpring??1);
++ s.rollV=((s.rollV||0)+(lean-s.roll)*105*spring*dt)/(1+13*damping*dt);
++ s.pitchV=((s.pitchV||0)+(pitch+(front-rear)/wheelbase-s.pitch)*130*spring*dt)/(1+15*damping*dt);
++ s.heaveV+=(.5*(front+rear)-s.heave)*90*spring*dt;
++ s.heaveV/=1+11*damping*dt;
++ s.roll+=s.rollV*dt;s.pitch+=s.pitchV*dt;s.heave+=s.heaveV*dt;
++ return s;
++}
++function undulation(x,z){
++ return .62*Math.sin(.71*x+.54*z)+.49*Math.sin(.83*x-1.47*z)+.34*Math.cos(2.55*x+3.1*z);
+ }
+ 
+ export function selectDirection(s,d){if(s.overturned||!['R','N','D'].includes(d))return false;if(d!=='N'&&Math.abs(s.v)>.5)return false;if(d!=='N'&&d!==s.selector){s.v=0;s.lateral=0;s.yawRate=0;}s.selector=d;s.throttle=0;s.shiftTimer=0;s.pendingManualShift=0;if(d==='D')s.gear=1;return true;}
+diff -ru original/public/scene-realism.mjs game/public/scene-realism.mjs
+--- original/public/scene-realism.mjs	2026-12-29 15:45:30.834270493 +0000
++++ game/public/scene-realism.mjs	2026-12-29 15:54:20.657285812 +0000
+@@ -48,7 +48,7 @@
+  material.color.set(road?0xc0c4c7:0xe4e7db);
+  if(road){
+   const normal=loader.load('./assets/asphalt-normal.jpg');normal.wrapS=normal.wrapT=T.RepeatWrapping;normal.anisotropy=8;
+-  material.normalMap=normal;material.normalScale.set(.31,.31);
++  material.normalMap=normal;material.normalScale.set(.54,.54);
+   const rough=loader.load('./assets/asphalt-rough.jpg');rough.wrapS=rough.wrapT=T.RepeatWrapping;
+   material.roughnessMap=rough;
+   const ao=loader.load('./assets/asphalt-ao.jpg');ao.wrapS=ao.wrapT=T.RepeatWrapping;material.aoMap=ao;material.aoMapIntensity=.68;
+@@ -67,15 +67,24 @@
+   zkSurface=(modelMatrix*zkWorldInput).xyz;`);
+   const map=T.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )',`texture2D( map, zkSurface.xz * ${sampleSpace} )`).replace('diffuseColor *= sampledDiffuseColor;',`float zkVariation = 0.5 + 0.27*sin(zkSurface.x * 0.043 + zkSurface.z * 0.066) + 0.21*sin(zkSurface.z * 0.161 - zkSurface.x * 0.069);
+     ${road?`
+-    float zkLane=abs(zkSurface.x);
+-    float zkHighway=(1.-smoothstep(8.65,9.,zkLane))*smoothstep(8.5,13.,abs(zkSurface.z+260.));
+-    float zkWheel=abs(abs(zkLane-4.32+.11*sin(zkSurface.z*.24))-.85);
++    // Match the direction of travel on each arm of the crossroads.
++    vec2 lane=abs(zkSurface.x)<9.?zkSurface.xz:vec2(zkSurface.z+260.,zkSurface.x);
++    float zkLane=abs(lane.x);
++    float zkHighway=(1.-smoothstep(8.38,8.95,zkLane))*smoothstep(9.,13.,max(abs(zkSurface.x),abs(zkSurface.z+260.)));
++    float zkWheel=abs(abs(zkLane-4.32+.085*sin(lane.y*.24))-.85);
+     float zkPolish=zkHighway*(1.-smoothstep(.09,.57,zkWheel));
++    // The albedo is linear here (dry asphalt averages ~0.11). Use
++    // different length scales for aggregate and metre-scale depressions.
+     float zkGrit=texture2D(map,zkSurface.zx*vec2(.046,.071)).r;
+-    float zkFilm=clamp(zkWetness,0.,1.);
+-    float zkPools=zkFilm*smoothstep(.28,.54,zkGrit+.13*zkVariation+.05*sin(zkSurface.z*.55+zkSurface.x*.36));
+-    sampledDiffuseColor.rgb*=1.-.12*zkPolish-.19*zkFilm-.16*zkPools;
+-    sampledDiffuseColor.rgb+=vec3(.06,.048,.033)*zkHighway*smoothstep(7.43,8.99,zkLane);
++    vec3 tilted=texture2D(map,mat2(.29,-.18,.18,.29)*zkSurface.xz).rgb;
++    sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,tilted,.26+.32*zkVariation);
++    float macro=texture2D(map,mat2(.017,.031,-.031,.017)*zkSurface.xz).g;
++    float basin=clamp(.52+(.12-zkGrit)*1.42+(.115-macro)*1.61+.32*(zkVariation-.5)-.15*zkPolish,0.,1.);
++    float zkFilm=clamp(zkWetness,0.,1.)*(1.-zkSnow);
++    float zkPools=zkFilm*smoothstep(.55,.74,basin-.63*(1.-zkFilm));
++    sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,vec3(zkGrit),.19);
++    sampledDiffuseColor.rgb*=1.-.14*zkPolish-.35*zkFilm-.12*zkPools;
++    sampledDiffuseColor.rgb+=vec3(.046,.031,.018)*zkHighway*smoothstep(7.43,8.99,zkLane)*(1.-.62*zkFilm);
+     `:`
+     float zkDrainage=.5+.26*sin(zkSurface.x*.072+zkSurface.z*.036)+.24*cos(zkSurface.z*.078-zkSurface.x*.046);
+     sampledDiffuseColor.rgb*=mix(vec3(1.04,.94,.84),vec3(.89,1.13,.91),zkDrainage);`}
+@@ -90,8 +99,10 @@
+     ${road?'':`diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.79,.85,.91),vec3(.97,.99,1.),zkSnowNoise),zkSnow);`}`);
+   shader.fragmentShader='varying vec3 zkSurface; uniform float zkSnow;\n'+(road?'uniform float zkWetness;\n':'')+shader.fragmentShader.replace('#include <map_fragment>',map);
+   if(road){
+-   shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )','texture2D( normalMap, zkSurface.xz * 0.37 )'))
+-    .replace('#include <roughnessmap_fragment>',T.ShaderChunk.roughnessmap_fragment.replace('texture2D( roughnessMap, vRoughnessMapUv )','texture2D( roughnessMap, zkSurface.xz * 0.37 )')+'\nroughnessFactor=mix(roughnessFactor*(1.-.17*zkPolish),max(.16,roughnessFactor*.61),zkFilm);\nroughnessFactor=mix(roughnessFactor,.09,zkPools);\nroughnessFactor=mix(roughnessFactor,mix(.21,.41,zkPacked),zkSnow*.9);')
++   shader.fragmentShader=shader.fragmentShader
++    .replace('#include <normal_fragment_begin>',T.ShaderChunk.normal_fragment_begin.replace('vNormalMapUv','zkSurface.xz * .37'))
++    .replace('#include <normal_fragment_maps>',T.ShaderChunk.normal_fragment_maps.replaceAll('texture2D( normalMap, vNormalMapUv )','texture2D( normalMap, zkSurface.xz * 0.37 )').replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale*(1.-.28*zkFilm)*(1.-.94*zkPools);'))
++    .replace('#include <roughnessmap_fragment>',T.ShaderChunk.roughnessmap_fragment.replace('texture2D( roughnessMap, vRoughnessMapUv )','texture2D( roughnessMap, zkSurface.xz * 0.37 )')+'\nroughnessFactor=mix(min(.98,roughnessFactor*1.33)*(1.-.18*zkPolish),max(.22,roughnessFactor*.56),zkFilm);\nroughnessFactor=mix(roughnessFactor,.09,zkPools);\nroughnessFactor=mix(roughnessFactor,mix(.21,.41,zkPacked),zkSnow*.9);')
+     .replace('#include <aomap_fragment>',T.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv )','texture2D( aoMap, zkSurface.xz * 0.37 )'));
+   }
+  };
+@@ -100,13 +111,19 @@
+ 
+ export function contactPatch(T,document){
+  const c=document.createElement('canvas');c.width=c.height=64;const d=c.getContext('2d');
+- const g=d.createRadialGradient(32,32,7,32,32,31);
+- g.addColorStop(0,'rgba(14,17,20,.72)');g.addColorStop(.56,'rgba(14,17,20,.43)');g.addColorStop(1,'rgba(14,17,20,0)');
+- d.fillStyle=g;d.fillRect(0,0,64,64);
++ // Soft underbody occlusion with denser contact at the four tyre patches.
++ const pixels=d.createImageData(64,64);
++ for(let y=0;y<64;y++)for(let x=0;x<64;x++){
++  const u=Math.abs((x-31.5)/32),v=Math.abs((y-31.5)/32);
++  const body=.62*Math.exp(-((u/.68)**4+(v/.76)**4));
++  const wheel=.68*Math.exp(-(((u-.63)/.11)**2+((v-.56)/.105)**2));
++  pixels.data[(y*64+x)*4+3]=255*Math.min(.9,body+wheel);
++ }
++ d.putImageData(pixels,0,0);
+  const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;
+  const mesh=new T.Mesh(new T.PlaneGeometry(1,1),new T.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,opacity:.9,polygonOffset:true,polygonOffsetFactor:-1}));
+  const root=new T.Group();root.name='player-contact-shadow';mesh.rotation.x=-Math.PI/2;root.add(mesh);
+- return {root,set({x,y,z},yaw,w,d){root.position.set(x,Math.max(.032,y+.036),z);root.rotation.y=yaw;mesh.scale.set(w*1.35,d*1.19,1);}};
++ return {root,set({x,y,z},yaw,w,d,pose){root.position.set(x,y+.036,z);root.rotation.set(pose?.pitch||0,yaw,pose?.roll||0,'YXZ');mesh.scale.set(w*1.35,d*1.19,1);}};
+ }
+ 
+ // A small physical chamfer, rather than a sharp rectangular pavement slab.
+@@ -195,8 +212,34 @@
+   }
+  }
+  for(let i=0;i<2800;i++){const shade=Math.round(80+rng()*100);g.fillStyle=`rgba(${shade},${shade},${shade},0.18)`;g.fillRect(rng()*256,rng()*256,1+rng()*3,1+rng()*2);}
++ if(style==='roof'){
++  for(let x=0;x<256;x+=8){
++   const ridge=g.createLinearGradient(x,0,x+8,0);
++   ridge.addColorStop(0,'rgba(27,19,13,.48)');ridge.addColorStop(.64,'rgba(255,233,198,.28)');ridge.addColorStop(1,'rgba(75,52,36,.2)');
++   g.fillStyle=ridge;g.fillRect(x,0,8,256);
++  }
++ }else{
++  // Weather staining and granular lime plaster, seamless on repeated walls.
++  for(let j=0;j<150;j++){
++   const x=rng()*256,y=rng()*256,r=5+23*rng();
++   for(const u of [x-256,x,x+256])for(const v of [y-256,y,y+256]){
++    const stain=g.createRadialGradient(u,v,0,u,v,r);
++    stain.addColorStop(0,'rgba(101,80,56,.048)');stain.addColorStop(1,'rgba(101,80,56,0)');
++    g.fillStyle=stain;g.fillRect(u-r,v-r,2*r,2*r);
++   }
++  }
++ }
+  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(style==='roof'?2:3,2);tex.anisotropy=4;
+- return new T.MeshStandardMaterial({color,map:tex,roughness:style==='roof'?.86:.97});
++ const material=new T.MeshStandardMaterial({color,map:tex,roughness:style==='roof'?.84:.94,bumpMap:tex,bumpScale:style==='roof'?.045:.004});
++ if(style!=='roof'){
++  material.onBeforeCompile=shader=>{
++   shader.vertexShader='varying float wallY;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nwallY=(modelMatrix*vec4(transformed,1.)).y;');
++   shader.fragmentShader='varying float wallY;\n'+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
++    float risingDamp=1.-smoothstep(.42,1.38,wallY+.15*sin(vMapUv.x*13.));
++    diffuseColor.rgb*=mix(vec3(1.),vec3(.57,.62,.53),risingDamp);`);
++  };
++ }
++ return material;
+ }
+ 
+ // One mesh for each ridge, outside the playable map. Unlike intersecting
+diff -ru original/public/sky-clouds.mjs game/public/sky-clouds.mjs
+--- original/public/sky-clouds.mjs	2026-12-29 15:45:30.842270421 +0000
++++ game/public/sky-clouds.mjs	2026-12-29 15:54:20.646497158 +0000
+@@ -19,8 +19,13 @@
+ float field(vec2 q){if(cloudDetail<.5)return .60*noise(q)+.27*noise(q*2.03+7.)+.13*noise(q*4.1-3.);return .69*fbm(q)+.31*fbm(q*.51+7.2);}
+ void main(){
+  vec3 d=normalize(v);float h=clamp(d.y,0.,1.);
+- vec3 colour=mix(bottom,top,pow(h,.55));
+- float a=max(0.,dot(sunDir,d));float disk=smoothstep(.99992,.99997,a)*smoothstep(-.005,.003,d.y);
++ float storm=smoothstep(.5,.85,cloudCover);
++ float noon=smoothstep(.02,.74,sunDir.y);
++ // Forward scattering at low sun, cooler skylight away from the sun.
++ vec3 zenith=top*mix(vec3(.55,.85,1.09),vec3(1.),max(storm,nightMix));
++ vec3 colour=mix(bottom,zenith,1.-exp(-h*(3.4+noon)));
++ float a=max(0.,dot(sunDir,d));float width=max(.000004,.55*fwidth(a));
++ float disk=smoothstep(.999987-width,.999987+width,a)*smoothstep(-.005,.003,d.y);
+  float aureole=pow(a,36.)*.20+pow(a,330.)*.8;
+  // Broad low-elevation glow, a smaller white solar core and amber horizon
+  // scattering tied to the actual solar direction (no pink full-screen tint).
+@@ -31,20 +36,24 @@
+  // Perspective ray/flat-layer intersection: clouds compress naturally toward the horizon.
+  float height=max(.055,d.y+.055);
+  vec2 layer=d.xz/height*1.46+vec2(cloudTime*.0027,cloudTime*.0013);
+- float threshold=mix(.70,.38,clamp(cloudCover,0.,1.));
++ float threshold=mix(.704,.35,clamp(cloudCover,0.,1.));
+  float density=field(layer);
+- float mask=smoothstep(threshold-.045,threshold+.095,density);
++ float edge=clamp(.024+fwidth(density)*.45,.024,.12);
++ float mask=smoothstep(threshold-edge,threshold+.047+edge,density);
+  float horizonFade=smoothstep(.025,.19,d.y);
+  // Light the actual directional edge of the density field, preserving softer interiors.
+  vec2 light=normalize(sunDir.xz+vec2(.002));
+- float brighter=clamp((density-field(layer+light*.095))*.9+.5,0.,1.);
++ float brighter=clamp((density-field(layer+light*.14))*2.6+.52,0.,1.);
+  float interior=smoothstep(threshold+.015,threshold+.14,density);
+- vec3 baseCloud=mix(vec3(.33,.41,.49),vec3(.88,.91,.94),brighter);
+- baseCloud=mix(baseCloud*mix(.67,1.,1.-interior),horizonGlow*(.65+brighter*.43),clamp(pow(a,3.)*sunGlow*.7,0.,.8));
+- baseCloud=mix(baseCloud,vec3(.07,.10,.18),nightMix*.91);
++ vec3 baseCloud=mix(vec3(.26,.35,.47),vec3(1.05,1.11,1.16),brighter);
++ baseCloud*=mix(1.,.68,interior);
++ float rim=(1.-interior)*(.35+.65*brighter);
++ baseCloud+=horizonGlow*(.41*rim+.68*pow(a,6.))*sunGlow;
++ baseCloud=mix(baseCloud,baseCloud*vec3(.59,.66,.72),storm);
++ baseCloud=mix(baseCloud,vec3(.024,.038,.075)*(.6+brighter),nightMix);
+  float high=cloudDetail>.5?fbm(d.xz/max(.075,d.y+.1)*3.7+vec2(-cloudTime*.001,cloudTime*.0019)+18.):0.;
+  float cirrus=smoothstep(.62,.79,high)*.17*horizonFade*(1.-nightMix*.8);
+- colour=mix(colour,baseCloud,mask*horizonFade*.91);
++ colour=mix(colour,baseCloud,mask*horizonFade*.992);
+  colour=mix(colour,mix(vec3(.78,.84,.9),horizonGlow,clamp(sunGlow*.25,0.,.4)),cirrus*(1.-mask));
+  gl_FragColor=vec4(colour,1.);
+  #include <tonemapping_fragment>
+diff -ru original/public/water-scene-optics.mjs game/public/water-scene-optics.mjs
+--- original/public/water-scene-optics.mjs	2026-12-29 15:45:30.842270421 +0000
++++ game/public/water-scene-optics.mjs	2026-12-29 15:54:20.648541730 +0000
+@@ -68,7 +68,10 @@
+   camera.getWorldDirection(dir);
+   const reusable=lastRegion===region&&lastTier===tier&&target&&lastProjection===projection&&camera.position.distanceToSquared(lastPosition)<.64&&dir.dot(lastFacing)>.998;
+   allOff();
+-  if(reusable&&frame-lastCapture<(tier==='Low'?8:tier==='Medium'?5:3)){
++  // Reproject the last capture on budget-limited frames. Avoid
++  // alternating mirror/flat water while turning or moving quickly.
++  const nearby=lastRegion===region&&lastTier===tier&&target&&lastProjection===projection&&camera.position.distanceToSquared(lastPosition)<16&&dir.dot(lastFacing)>.96;
++  if((nearby&&frame-lastCapture<2)||(reusable&&frame-lastCapture<(tier==='Low'?8:tier==='Medium'?5:3))){
+    g.uniforms.sceneMirrorMap.value=target.texture;g.uniforms.sceneMirrorOn.value=1;g.uniforms.sceneMirrorVP.value.copy(matrix);return false;
+   }
+   if(!allowCapture||frame-lastCapture<2)return false;
